@@ -537,16 +537,19 @@ fn private_dir(dir: &std::path::Path, uid: u32) -> bool {
     std::fs::symlink_metadata(dir).is_ok_and(|m| ours(&m) && m.mode() & 0o077 == 0)
 }
 
-/// The first directory whose control sockets fit the 104-byte `sun_path` limit: 41 = "/" + the 40-character `%C`
-/// hash (a proxied session's `p<39 hex>` name is as long), and the bound leaves room for the random suffix ssh adds to
-/// the socket while it creates it.
+/// The first directory whose control sockets, including OpenSSH's temporary suffix, fit the 104-byte `sun_path`.
+/// Both `%C` and our proxy/X11 route names are 40 bytes. OpenSSH first binds `<path>.<16 random characters>`;
+/// counting only the final socket name would accept a directory that still makes the SSH process exit.
 #[cfg(unix)]
 fn pick_control_dir(
     candidates: impl IntoIterator<Item = std::path::PathBuf>,
 ) -> Option<std::path::PathBuf> {
-    candidates
-        .into_iter()
-        .find(|d| d.as_os_str().len() + 41 < 100)
+    const SOCKET_PATH_CAPACITY: usize = 104;
+    const CONTROL_NAME_BYTES: usize = 40;
+    const TEMP_SUFFIX_BYTES: usize = 1 + 16;
+    candidates.into_iter().find(|d| {
+        d.as_os_str().len() + 1 + CONTROL_NAME_BYTES + TEMP_SUFFIX_BYTES < SOCKET_PATH_CAPACITY
+    })
 }
 
 #[cfg(not(unix))]
@@ -1166,6 +1169,72 @@ mod tests {
             None,
             "no candidate fits: multiplexing off"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn control_dir_reserves_openssh_temporary_suffix() {
+        use std::path::PathBuf;
+        // A 50-byte directory passes the old final-name check, but ssh's temporary socket is 108 bytes.
+        let long = PathBuf::from(format!("/{}", "x".repeat(49)));
+        let fallback = PathBuf::from("/tmp/myxterm-cm-1000");
+        assert_eq!(
+            pick_control_dir([long.clone(), fallback.clone()]),
+            Some(fallback),
+            "reserve the dot and 16 random characters OpenSSH appends before binding"
+        );
+        assert_eq!(
+            pick_control_dir([long]),
+            None,
+            "no safe candidate: sharing off"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn control_dir_checks_temporary_socket_byte_boundaries() {
+        use std::path::PathBuf;
+        // 45 directory bytes + slash + 40-byte name + dot + 16 random bytes = 103; NUL needs byte 104.
+        let fits = PathBuf::from(format!("/{}", "x".repeat(44)));
+        let full = PathBuf::from(format!("/{}", "x".repeat(45)));
+        assert_eq!(pick_control_dir([fits.clone()]), Some(fits));
+        assert_eq!(pick_control_dir([full]), None);
+
+        let utf8_fits = PathBuf::from(format!("/{}", "界".repeat(14)));
+        let utf8_full = PathBuf::from(format!("/{}", "界".repeat(15)));
+        assert_eq!(pick_control_dir([utf8_fits.clone()]), Some(utf8_fits));
+        assert_eq!(
+            pick_control_dir([utf8_full]),
+            None,
+            "count bytes, not characters"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn control_socket_temporary_name_binds_in_selected_directory() {
+        use std::os::unix::{fs::DirBuilderExt, net::UnixListener};
+        use std::path::PathBuf;
+        let root = PathBuf::from(format!("/tmp/myxterm-cm-test-{}", std::process::id()));
+        std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&root)
+            .unwrap();
+        struct Clean(PathBuf);
+        impl Drop for Clean {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let root = Clean(root);
+        let long = root.0.join("x".repeat(49 - root.0.as_os_str().len()));
+        std::fs::create_dir(&long).unwrap();
+        let dir = pick_control_dir([long, root.0.clone()]).unwrap();
+        // Same lengths as OpenSSH's <40-byte hash>.<16 random characters>, with synthetic contents only.
+        let path = dir.join(format!("{}.0123456789ABCDEF", "0".repeat(40)));
+        let listener =
+            UnixListener::bind(&path).expect("the selected temporary socket path must fit");
+        drop(listener);
     }
 
     #[test]
