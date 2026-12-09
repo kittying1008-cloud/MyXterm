@@ -6,6 +6,12 @@ New entries go under `## [Unreleased]`. Before a release is tagged, rename that 
 
 ## [Unreleased]
 
+### Added
+- **非官方简体中文定制分支**：常用桌面界面文案汉化，macOS 配置和缓存使用 `MyXterm-zh-CN` 独立目录；增加中文 README 和项目解析。基于上游 v0.1.1，保留原作者、Apache-2.0 和第三方许可声明。中文构建使用 `--no-default-features` 关闭官方更新检查；尚未发布中文安装包，Windows、Linux 和 Intel Mac 汉化版未完成本地验证。
+
+### Fixed
+- **System OpenSSH 控制套接字路径过长（BUG-095）**：预留 OpenSSH 创建监听器时追加的点和 16 字符临时后缀，超长目录回退到较短私有目录。回归测试使用虚构路径、字节边界和本地 Unix 套接字，不包含个人路径或真实连接信息。
+
 ## [0.1.1] - 2026-12-07
 
 MyXterm 0.1.1 is a small update to 0.1.0: the terminal gets a scrollbar and keyboard scrollback (#175), a new tab on Windows no longer starts with a blank history (BUG-093), the scrollbar thumb follows a held drag (BUG-094), and the release workflow now builds the Intel Mac package itself. Nothing else changed for users.
