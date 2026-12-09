@@ -6,9 +6,9 @@
 //!
 //! | | macOS | Windows | Linux |
 //! |---|---|---|---|
-//! | config (settings, sessions, tunnels, credential index, pins) | `~/Library/Application Support/MyXterm` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
+//! | config (settings, sessions, tunnels, credential index, pins) | `~/Library/Application Support/MyXterm-zh-CN` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
 //! | logs | `<config>/logs` | same | same |
-//! | cache (temporary `.rdp` launch files) | `~/Library/Caches/MyXterm` | `%LOCALAPPDATA%\MyXterm` | `$XDG_CACHE_HOME/myxterm` (`~/.cache/myxterm`) |
+//! | cache (temporary `.rdp` launch files) | `~/Library/Caches/MyXterm-zh-CN` | `%LOCALAPPDATA%\MyXterm` | `$XDG_CACHE_HOME/myxterm` (`~/.cache/myxterm`) |
 //! | SSH known_hosts | `~/.ssh/known_hosts` (shared with OpenSSH) | `%USERPROFILE%\.ssh\known_hosts` | `~/.ssh/known_hosts` |
 //!
 //! **Portable**: a file named [`MARKER`] (`MyXterm.portable`) next to the executable. Everything then lives in
@@ -194,8 +194,9 @@ impl Layout {
         let (config, cache) = match p.os {
             Os::Mac => (
                 home.as_ref()
-                    .map(|h| h.join("Library/Application Support/MyXterm")),
-                home.as_ref().map(|h| h.join("Library/Caches/MyXterm")),
+                    .map(|h| h.join("Library/Application Support/MyXterm-zh-CN")),
+                home.as_ref()
+                    .map(|h| h.join("Library/Caches/MyXterm-zh-CN")),
             ),
             Os::Windows => (
                 var("APPDATA").and_then(abs).map(|a| a.join("MyXterm")),
@@ -589,6 +590,25 @@ mod tests {
     }
 
     #[test]
+    fn chinese_build_has_a_separate_macos_profile() {
+        let mac = resolve(Os::Mac, None, &env(&[("HOME", "/Users/u")]));
+        assert_eq!(
+            mac.config_dir(),
+            Some(Path::new(
+                "/Users/u/Library/Application Support/MyXterm-zh-CN"
+            ))
+        );
+        assert_eq!(
+            mac.cache_dir(),
+            Some(Path::new("/Users/u/Library/Caches/MyXterm-zh-CN"))
+        );
+        assert_ne!(
+            mac.config_dir(),
+            Some(Path::new("/Users/u/Library/Application Support/MyXterm"))
+        );
+    }
+
+    #[test]
     fn installed_layout_follows_each_os_convention() {
         let mac = resolve(
             Os::Mac,
@@ -598,17 +618,19 @@ mod tests {
         assert_eq!(mac.mode(), &Mode::Installed);
         assert_eq!(
             mac.config_dir(),
-            Some(Path::new("/Users/u/Library/Application Support/MyXterm"))
+            Some(Path::new(
+                "/Users/u/Library/Application Support/MyXterm-zh-CN"
+            ))
         );
         assert_eq!(
             mac.logs_dir(),
             Some(Path::new(
-                "/Users/u/Library/Application Support/MyXterm/logs"
+                "/Users/u/Library/Application Support/MyXterm-zh-CN/logs"
             ))
         );
         assert_eq!(
             mac.cache_dir(),
-            Some(Path::new("/Users/u/Library/Caches/MyXterm"))
+            Some(Path::new("/Users/u/Library/Caches/MyXterm-zh-CN"))
         );
         assert_eq!(mac.known_hosts(), None, "installed: OpenSSH's own file");
         assert_eq!(mac.read_only(), None);
@@ -1002,7 +1024,9 @@ mod tests {
         assert!(!l.marker_ignored());
         assert_eq!(
             l.config_dir(),
-            Some(Path::new("/Users/u/Library/Application Support/MyXterm"))
+            Some(Path::new(
+                "/Users/u/Library/Application Support/MyXterm-zh-CN"
+            ))
         );
         assert_eq!(l.summary(), "Installed");
     }
@@ -1028,7 +1052,9 @@ mod tests {
         assert_eq!(l.read_only(), None, "installed copies are never read-only");
         assert_eq!(
             l.config_dir(),
-            Some(Path::new("/Users/u/Library/Application Support/MyXterm"))
+            Some(Path::new(
+                "/Users/u/Library/Application Support/MyXterm-zh-CN"
+            ))
         );
         assert_eq!(tree(&app), before, "no data/ in the bundle");
         assert!(!folder.join(MAC_DATA).exists());
@@ -1057,7 +1083,9 @@ mod tests {
         assert!(!l.marker_ignored(), "no marker was seen");
         assert_eq!(
             l.config_dir(),
-            Some(Path::new("/Users/u/Library/Application Support/MyXterm"))
+            Some(Path::new(
+                "/Users/u/Library/Application Support/MyXterm-zh-CN"
+            ))
         );
 
         std::fs::write(t.path().join(d).join(MARKER), b"").expect("marker");
@@ -1111,7 +1139,10 @@ mod tests {
             );
             assert_eq!(
                 l.config_dir(),
-                Some(home.join("Library/Application Support/MyXterm").as_path())
+                Some(
+                    home.join("Library/Application Support/MyXterm-zh-CN")
+                        .as_path()
+                )
             );
             // A folder of its own inside is fine.
             let exe = bundle(&dir, "MyXterm Portable");
