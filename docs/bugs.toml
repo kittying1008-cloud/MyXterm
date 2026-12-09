@@ -4217,3 +4217,25 @@ title = "The scrollbar thumb follows a held drag in steps, both ways, whatever t
 expected = "500 lines: press on the thumb, five 20 px moves up each scroll further back, three down each scroll forward, release ends the drag and a later move scrolls nothing; the same with moves that report no button held; the same in a terminal tab of the real workspace."
 status = "passing"
 test = "myxterm-desktop: terminal_view::scrollbar_tests::the_thumb_follows_moves_that_do_not_report_the_button, terminal_view::scrollbar_tests::dragging_the_thumb_in_steps_scrolls_both_ways, workspace::scrollbar_ui_tests::the_thumb_drags_in_a_workspace_tab"
+
+[[bug]]
+id = "BUG-095"
+title = "System OpenSSH can select a control-socket directory whose temporary socket name is too long"
+source = "Synthetic 50-byte directory reproducer and UnixListener regression on macOS; no remote connection required"
+report_date = "2026-12-08"
+affected_version = "0.1.1"
+verification = "confirmed"
+severity = "medium"
+status = "fixed"
+regression = "REG-150"
+# The old directory check reserved only slash + 40-byte hash, with four spare bytes. OpenSSH binds the final
+# control path plus a dot and 16 random characters first. Reserve all 58 bytes and a terminating NUL within the
+# conservative 104-byte sun_path capacity. Existing private-directory ownership, symlink and mode checks remain.
+
+[[regression]]
+id = "REG-150"
+title = "Control-socket directory selection accounts for OpenSSH's temporary listener suffix"
+expected = "A synthetic 50-byte directory is rejected in favour of a shorter candidate; no fitting candidate disables sharing. A 103-byte temporary socket name fits, 104 bytes does not; UTF-8 paths are measured in bytes. A real UnixListener binds in the selected directory, without using the user's home or connecting to a remote host."
+status = "passing"
+test = "myxterm-desktop: connect::tests::control_dir_reserves_openssh_temporary_suffix, connect::tests::control_dir_checks_temporary_socket_byte_boundaries, connect::tests::control_socket_temporary_name_binds_in_selected_directory"
+platforms = ["macos"]

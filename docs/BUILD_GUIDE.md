@@ -1,5 +1,7 @@
 # Build guide
 
+> **简体中文定制分支说明**：使用 [本仓库中文 README](../README.md) 的克隆地址和构建命令。中文构建需为桌面程序添加 `--no-default-features`，以关闭官方更新检查。下方官方发布、签名、商店与包管理器流程保留为上游参考，不表示本分支已提供对应安装包。macOS 配置与缓存目录已改为 `MyXterm-zh-CN`，Windows / Linux 暂未隔离。
+
 ## Toolchain
 Rust **1.100** (pinned in `rust-toolchain.toml`; `rustup` installs it on first build). The workspace builds the app
 (`apps/desktop`, binary `myxterm`) and its crates (`crates/*`).
@@ -12,14 +14,14 @@ Rust **1.100** (pinned in `rust-toolchain.toml`; `rustup` installs it on first b
 
 ## Run
 ```bash
-cargo run --release -p myxterm-desktop          # your own sessions (stored in the platform data dir)
-MYXTERM_DEMO=1 cargo run -p myxterm-desktop    # synthetic demo inventory; nothing is saved
+cargo run --release -p myxterm-desktop --no-default-features          # your own sessions (stored in the platform data dir)
+MYXTERM_DEMO=1 cargo run -p myxterm-desktop --no-default-features    # synthetic demo inventory; nothing is saved
 ```
 Useful environment variables:
 - `MYXTERM_DEMO=1`: demo inventory with RFC 5737 addresses. Use it for every screenshot.
 - `MYXTERM_WINDOW=1280x800`: initial window size (screenshots, small-screen checks).
 
-Data lives in `~/Library/Application Support/MyXterm` (macOS), `%APPDATA%\MyXterm` (Windows) and
+Data lives in `~/Library/Application Support/MyXterm-zh-CN` (macOS), `%APPDATA%\MyXterm` (Windows) and
 `$XDG_CONFIG_HOME/myxterm` (Linux). Secrets are only ever in the OS keychain. A `MyXterm.portable` file next to the
 binary switches to portable mode (everything in `data/` beside it; ADR-0010, `docs/user/DATA_LOCATIONS.md`): to try it,
 `touch target/fast/MyXterm.portable` and run `target/fast/myxterm --paths`. A macOS `.app` bundle looks for the file
