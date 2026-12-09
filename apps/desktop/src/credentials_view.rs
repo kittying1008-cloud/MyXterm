@@ -633,15 +633,15 @@ impl CredentialsView {
         let form = Form {
             mode: FormMode::Add,
             label: Self::field("e.g. Lab admin, Core switches (RADIUS)", "", false, cx),
-            username: Self::field("login name (optional)", "", true, cx),
+            username: Self::field("登录名（可选）", "", true, cx),
             hosts: Self::field(
                 "e.g. *.lab.example, 192.0.2.*  (empty = any host)",
                 "",
                 true,
                 cx,
             ),
-            secret: Self::secret_field("password or key passphrase", cx),
-            confirm: Self::secret_field("type it again", cx),
+            secret: Self::secret_field("密码或密钥口令", cx),
+            confirm: Self::secret_field("再次输入", cx),
             kind: Kind::Password,
             presence: false,
             unencrypted: false,
@@ -675,8 +675,8 @@ impl CredentialsView {
             label: Self::field("", "", false, cx),
             username: Self::field("", "", true, cx),
             hosts: Self::field("", "", true, cx),
-            secret: Self::secret_field("new password or passphrase", cx),
-            confirm: Self::secret_field("type it again", cx),
+            secret: Self::secret_field("新密码或口令", cx),
+            confirm: Self::secret_field("再次输入", cx),
             kind: Kind::Password,
             presence: false,
             unencrypted: false,
@@ -703,7 +703,7 @@ impl CredentialsView {
         let text = |e: &Entity<TextInput>| e.read(cx).text().trim().to_string();
         let label = text(&form.label);
         if label.is_empty() {
-            return Err("Give the credential a name.".into());
+            return Err("请为凭据命名。".into());
         }
         Ok(Credential {
             id: String::new(),
@@ -742,7 +742,7 @@ impl CredentialsView {
         let provider = cred.source.as_ref().map(ExternalRef::kind);
         let label = cred.label.clone();
         self.store_job(
-            format!("Saving \u{201c}{label}\u{201d}\u{2026}"),
+            format!("正在保存“{label}”…"),
             move |store| {
                 let id = store.add_external(cred).map_err(|e| e.to_string())?;
                 if let Ok(c) = store.details(&id) {
@@ -762,7 +762,7 @@ impl CredentialsView {
                     cx.emit(CredentialsEvent::Changed);
                     window.focus(&v.focus, cx);
                 }
-                Err(e) => v.fail_form(format!("Not saved: {e}."), cx),
+                Err(e) => v.fail_form(format!("未保存：{e}。"), cx),
             },
             window,
             cx,
@@ -792,9 +792,7 @@ impl CredentialsView {
         }
         form.show_cli = false;
         if !external::SUPPORTED {
-            form.test = TestState::Done(Err(TestError::plain(
-                "Password managers are not available on Windows yet.",
-            )));
+            form.test = TestState::Done(Err(TestError::plain("Windows 暂不支持密码管理器。")));
             cx.notify();
             return;
         }
@@ -808,9 +806,7 @@ impl CredentialsView {
             }
         };
         if r.kind() == ProviderKind::KeePassXc && form.ext.kp_password.read(cx).is_empty() {
-            form.test = TestState::Done(Err(TestError::plain(
-                "Enter the database password to test.",
-            )));
+            form.test = TestState::Done(Err(TestError::plain("请输入数据库密码以测试。")));
             cx.notify();
             return;
         }
@@ -1174,7 +1170,7 @@ impl CredentialsView {
                             store_name()
                         ))
                     }
-                    Ok(false) => v.notice = Some("Already gone.".into()),
+                    Ok(false) => v.notice = Some("已移除。".into()),
                     Err(e) => {
                         v.failure = Some(format!("Couldn't forget \u{201c}{label}\u{201d}: {e}"))
                     }
@@ -1243,7 +1239,7 @@ impl CredentialsView {
         let mut line = div().flex().items_center().gap_3();
         line = if running {
             line.child(
-                Workspace::button("cred-test-cancel", "close", "Cancel test", false)
+                Workspace::button("cred-test-cancel", "close", "取消测试", false)
                     .track_focus(&form.stop_handle(CredStop::CancelTest, cx))
                     .h(px(28.0))
                     .on_click(cx.listener(|this, _, _, cx| this.cancel_test(cx))),
@@ -1261,12 +1257,12 @@ impl CredentialsView {
         let (status_color, status): (u32, String) = match &form.test {
             TestState::Idle => (
                 color::TEXT_TERTIARY,
-                "Shows which program will run, then fetches the secret once. The value is never shown.".into(),
+                "显示即将运行的程序，然后获取一次密钥。密钥内容不会显示。".into(),
             ),
-            TestState::Confirm { .. } => (color::WARN, format!("Confirm the {} program first.", k.name())),
+            TestState::Confirm { .. } => (color::WARN, format!("请先确认 {} 程序。", k.name())),
             TestState::Running => (
                 color::TEXT_SECONDARY,
-                format!("Testing\u{2026} {} may ask you to confirm.", k.name()),
+                format!("正在测试…{} 可能请求您确认。", k.name()),
             ),
             TestState::Done(Ok(m)) => (color::OK, m.clone()),
             TestState::Done(Err(e)) => (color::ERROR, e.message.clone()),
@@ -1301,12 +1297,9 @@ impl CredentialsView {
                         )
                 };
                 let headline = if previous.is_some() {
-                    format!(
-                        "This {} program changed since you confirmed it. Run it?",
-                        k.name()
-                    )
+                    format!("{} 程序在上次确认后发生变化，是否运行？", k.name())
                 } else {
-                    format!("Run this program for {}?", k.name())
+                    format!("是否为 {} 运行此程序？", k.name())
                 };
                 let mut card = div()
                     .p_3()
@@ -1324,22 +1317,22 @@ impl CredentialsView {
                             .text_color(c(color::TEXT))
                             .child(headline),
                     )
-                    .child(kv("Program", found.canonical.display().to_string()))
+                    .child(kv("程序", found.canonical.display().to_string()))
                     .when(found.found_at != found.canonical, |d| {
                         d.child(kv(
-                            "Found at",
+                            "位置",
                             format!(
                                 "{} ({})",
                                 found.found_at.display(),
                                 if found.standard_dir {
-                                    "standard install folder"
+                                    "标准安装目录"
                                 } else {
-                                    "on PATH"
+                                    "位于 PATH 中"
                                 }
                             ),
                         ))
                     })
-                    .child(kv("Owner", found.owner_label()));
+                    .child(kv("所有者", found.owner_label()));
                 if let Some(prev) = previous {
                     card = card.child(kv(
                         "Was",
@@ -1361,13 +1354,13 @@ impl CredentialsView {
                             .gap_2()
                             .pt_1()
                             .child(
-                                Workspace::button("cred-trust", "check", "Trust and test", true)
+                                Workspace::button("cred-trust", "check", "信任并测试", true)
                                     .track_focus(&form.stop_handle(CredStop::Trust, cx))
                                     .h(px(28.0))
                                     .on_click(cx.listener(|this, _, _, cx| this.confirm_and_test(cx))),
                             )
                             .child(
-                                Workspace::button("cred-trust-cancel", "close", "Don't run it", false)
+                                Workspace::button("cred-trust-cancel", "close", "不运行", false)
                                     .track_focus(&form.stop_handle(CredStop::DontRun, cx))
                                     .h(px(28.0))
                                     .on_click(cx.listener(|this, _, _, cx| {
@@ -1382,7 +1375,7 @@ impl CredentialsView {
             }
             TestState::Done(Err(e)) => {
                 if let Some(p) = &e.program {
-                    col = col.child(caption(format!("Program: {p}"), color::TEXT_TERTIARY));
+                    col = col.child(caption(format!("程序：{p}"), color::TEXT_TERTIARY));
                 }
                 if let Some(t) = &e.cli_text {
                     let open = form.show_cli;
@@ -1398,9 +1391,9 @@ impl CredentialsView {
                             }))
                             .child(caption(
                                 if open {
-                                    "\u{25be} What the CLI printed (untrusted text, not from MyXterm)".into()
+                                    "▾ 命令行输出（不受信任的文本，并非来自 MyXterm）".into()
                                 } else {
-                                    "\u{25b8} What the CLI printed".into()
+                                    "▸ 命令行输出".into()
                                 },
                                 color::TEXT_TERTIARY,
                             )),
@@ -1441,11 +1434,8 @@ impl CredentialsView {
                 .child(div().flex_1().min_w_0().child(control))
         };
         let (title, adding) = match &form.mode {
-            FormMode::Add => ("New credential".to_string(), true),
-            FormMode::Rotate { label, .. } => (
-                format!("Change the secret of \u{201c}{label}\u{201d}"),
-                false,
-            ),
+            FormMode::Add => ("新建凭据".to_string(), true),
+            FormMode::Rotate { label, .. } => (format!("更改“{label}”的密钥"), false),
         };
         // Every chip, checkbox and button has the form's own stop handle, so Tab follows `cred_tab_order` (BUG-077).
         let kind_chip = |k: Kind, text: &'static str, cx: &mut Context<Self>| {
@@ -1551,23 +1541,23 @@ impl CredentialsView {
             );
         if adding {
             d = d
-                .child(row("Name", form.label.clone().into_any_element()))
+                .child(row("名称", form.label.clone().into_any_element()))
                 .child(row(
-                    "Type",
+                    "类型",
                     div()
                         .flex()
                         .gap_2()
-                        .child(kind_chip(Kind::Password, "Login password", cx))
-                        .child(kind_chip(Kind::KeyPassphrase, "Key passphrase", cx))
+                        .child(kind_chip(Kind::Password, "登录密码", cx))
+                        .child(kind_chip(Kind::KeyPassphrase, "私钥口令", cx))
                         .into_any_element(),
                 ))
                 .child(row(
-                    "Secret comes from",
+                    "密钥来源",
                     div()
                         .flex()
                         .flex_wrap()
                         .gap_2()
-                        .child(source_chip(None, "Stored in system keychain", cx))
+                        .child(source_chip(None, "保存在系统钥匙串中", cx))
                         .child(source_chip(
                             Some(ProviderKind::OnePassword),
                             "1Password",
@@ -1587,29 +1577,28 @@ impl CredentialsView {
                             .into_any_element(),
                     ))
                 })
-                .child(row("Login name", form.username.clone().into_any_element()))
-                .child(row("Allowed hosts", form.hosts.clone().into_any_element()));
+                .child(row("登录名", form.username.clone().into_any_element()))
+                .child(row("允许的主机", form.hosts.clone().into_any_element()));
         }
         match form.source.filter(|_| adding) {
             None => {
                 d = d
-                    .child(row("Secret", form.secret.clone().into_any_element()))
-                    .child(row("Again", form.confirm.clone().into_any_element()));
+                    .child(row("密钥", form.secret.clone().into_any_element()))
+                    .child(row("再次输入", form.confirm.clone().into_any_element()));
             }
             Some(k) => {
                 d = match k {
-                    ProviderKind::OnePassword => d.child(row(
-                        "Secret reference",
-                        form.ext.op_ref.clone().into_any_element(),
-                    )),
+                    ProviderKind::OnePassword => {
+                        d.child(row("密钥引用", form.ext.op_ref.clone().into_any_element()))
+                    }
                     ProviderKind::Bitwarden => {
-                        d.child(row("Item id", form.ext.bw_id.clone().into_any_element()))
+                        d.child(row("条目 ID", form.ext.bw_id.clone().into_any_element()))
                     }
                     ProviderKind::KeePassXc => d
-                        .child(row("Database", form.ext.kp_db.clone().into_any_element()))
-                        .child(row("Entry", form.ext.kp_entry.clone().into_any_element()))
+                        .child(row("数据库", form.ext.kp_db.clone().into_any_element()))
+                        .child(row("条目", form.ext.kp_entry.clone().into_any_element()))
                         .child(row(
-                            "Database password",
+                            "数据库密码",
                             form.ext.kp_password.clone().into_any_element(),
                         )),
                 };
@@ -1702,11 +1691,11 @@ impl CredentialsView {
                         "cred-save",
                         "lock",
                         if self.is_busy() {
-                            "Saving\u{2026}"
+                            "正在保存…"
                         } else if adding && form.source.is_some() {
-                            "Save reference"
+                            "保存引用"
                         } else {
-                            "Save to system store"
+                            "保存到系统存储"
                         },
                         true,
                     )
@@ -1728,7 +1717,7 @@ impl CredentialsView {
         crate::workspace::focusable(div().id("unencrypted"))
             .track_focus(stop)
             .role(gpui::Role::CheckBox)
-            .aria_label("May be sent unencrypted (plain FTP, Telnet, serial consoles)")
+            .aria_label("可能以明文发送（普通 FTP、Telnet 和串口控制台）")
             .aria_toggled(if on {
                 gpui::Toggled::True
             } else {
@@ -1769,7 +1758,7 @@ impl CredentialsView {
                     .min_w_0()
                     .flex()
                     .flex_col()
-                    .child("May be sent unencrypted (plain FTP, Telnet, serial consoles)")
+                    .child("可能以明文发送（普通 FTP、Telnet 和串口控制台）")
                     .child(
                         div()
                             .text_size(px(size::CAPTION))
@@ -1781,7 +1770,7 @@ impl CredentialsView {
                             .child(if on {
                                 "Anyone on the network path can read it. Needs an explicit host list; never sent to PROD sessions; Telnet and serial send it only when you press Send saved password."
                             } else {
-                                "Off: sent only over SSH, FTPS with a verified certificate or RDP with NLA."
+                                "关闭时，仅通过 SSH、证书已验证的 FTPS 或启用 NLA 的 RDP 发送。"
                             }),
                     ),
             )
@@ -1792,8 +1781,8 @@ impl CredentialsView {
 /// What the credential form says when Save is refused ([`crate::secure_input::check_again`]).
 fn again_text(why: crate::secure_input::Again) -> &'static str {
     match why {
-        crate::secure_input::Again::Empty => "Enter the password or passphrase.",
-        crate::secure_input::Again::Mismatch => "The two entries don't match. Type them again.",
+        crate::secure_input::Again::Empty => "请输入密码或私钥口令。",
+        crate::secure_input::Again::Mismatch => "两次输入不一致，请重新输入。",
         crate::secure_input::Again::Composing => crate::secure_input::COMPOSING_TEXT,
         crate::secure_input::Again::Dropped => crate::secure_input::DROPPED_TEXT,
     }
@@ -1818,13 +1807,13 @@ fn index_writable() -> Result<(), String> {
 
 pub(crate) fn store_name() -> &'static str {
     if std::env::var_os("MYXTERM_DEMO").is_some() {
-        "demo memory store (discarded on quit)"
+        "演示内存存储（退出后清除）"
     } else if cfg!(target_os = "macos") {
-        "macOS Keychain"
+        "macOS 钥匙串"
     } else if cfg!(windows) {
-        "Windows Credential Manager"
+        "Windows 凭据管理器"
     } else {
-        "system keyring (Secret Service)"
+        "系统密钥环（Secret Service）"
     }
 }
 
@@ -1845,7 +1834,7 @@ impl Render for CredentialsView {
                             .text_size(px(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child("Credentials"),
+                            .child("凭据"),
                     )
                     .child(
                         div()
@@ -1881,7 +1870,7 @@ impl Render for CredentialsView {
                 self.form.is_none() && self.store.as_ref().is_ok_and(|st| !st.list().is_empty()),
                 |d| {
                 d.child(
-                    Workspace::button("cred-add", "plus", "New credential", true)
+                    Workspace::button("cred-add", "plus", "新建凭据", true)
                         .on_click(cx.listener(|this, _, window, cx| this.open_add(window, cx))),
                 )
             });
@@ -1964,9 +1953,9 @@ impl Render for CredentialsView {
                 // DES-007 §5.12: the empty state carries the action itself (the header button hides meanwhile).
                 body = body.child(Workspace::empty_state(
                     "lock",
-                    "No saved credentials yet",
-                    "Create one, then pick it in a session's Basic settings. One change updates every session that uses it.",
-                    Workspace::button("cred-add-empty", "plus", "New credential", true)
+                    "尚无已存凭据",
+                    "新建凭据后，可在会话的“基本设置”中选择。更改凭据会应用于所有使用它的会话。",
+                    Workspace::button("cred-add-empty", "plus", "新建凭据", true)
                                     .on_click(cx.listener(|this, _, window, cx| this.open_add(window, cx))),
                 ))
             }
@@ -2016,7 +2005,7 @@ impl Render for CredentialsView {
                                             .text_color(c(color::TEXT_TERTIARY))
                                             .child(format!(
                                                 "{}{} · used by {used} session{}{}",
-                                                if e.kind == Kind::Password { "login password" } else { "key passphrase" },
+                                                if e.kind == Kind::Password { "登录密码" } else { "密钥口令" },
                                                 e.provider.map(|p| format!(" from {}", p.name())).unwrap_or_default(),
                                                 if used == 1 { "" } else { "s" },
                                                 if crate::ssh_tab::is_rejected(&e.id) {
@@ -2031,7 +2020,7 @@ impl Render for CredentialsView {
                                 d.child(plate(p.name().to_uppercase(), color::TEXT_SECONDARY, false))
                             })
                             .when(e.require_presence, |d| d.child(plate("CONFIRM".into(), color::ACCENT, false)))
-                            .when(e.unencrypted, |d| d.child(plate("UNENCRYPTED OK".into(), color::WARN, false)))
+                            .when(e.unencrypted, |d| d.child(plate("允许明文".into(), color::WARN, false)))
                             // A server refused it in this run: it isn't sent again until "Change password" (VAULT-101).
                             .when(crate::ssh_tab::is_rejected(&e.id), |d| {
                                 d.child(plate("REJECTED".into(), color::ERROR, false))
@@ -2044,11 +2033,11 @@ impl Render for CredentialsView {
                                         "cred-unenc",
                                         "lock",
                                         if e.unencrypted {
-                                            "Encrypted only"
+                                            "仅限加密连接"
                                         } else if asking {
-                                            "Allow unencrypted?"
+                                            "是否允许明文传输？"
                                         } else {
-                                            "Allow unencrypted"
+                                            "允许明文传输"
                                         },
                                         false,
                                     )
@@ -2064,7 +2053,7 @@ impl Render for CredentialsView {
                                     Workspace::button(
                                         "cred-rotate",
                                         "refresh",
-                                        if e.kind == Kind::Password { "Change password" } else { "Change passphrase" },
+                                        if e.kind == Kind::Password { "更改密码" } else { "更改口令" },
                                         false,
                                     )
                                         .id(("rotate", i))
@@ -2079,9 +2068,9 @@ impl Render for CredentialsView {
                                     "cred-del",
                                     "close",
                                     if confirming {
-                                        if used > 0 { "Forget, used by sessions?" } else { "Click to forget" }
+                                        if used > 0 { "凭据仍被会话使用，确定移除？" } else { "点击移除" }
                                     } else {
-                                        "Forget"
+                                        "移除"
                                     },
                                     false,
                                 )
@@ -2220,14 +2209,8 @@ mod tests {
     #[test]
     fn save_refuses_a_mismatch_before_any_store_job() {
         use crate::secure_input::Again;
-        assert_eq!(
-            again_text(Again::Mismatch),
-            "The two entries don't match. Type them again."
-        );
-        assert_eq!(
-            again_text(Again::Empty),
-            "Enter the password or passphrase."
-        );
+        assert_eq!(again_text(Again::Mismatch), "两次输入不一致，请重新输入。");
+        assert_eq!(again_text(Again::Empty), "请输入密码或私钥口令。");
         let src = include_str!("credentials_view.rs");
         let code = src.split("#[cfg(test)]\nmod tests").next().unwrap_or(src);
         let submit = &code[code.find("fn submit(&mut self").unwrap()..];
@@ -2255,15 +2238,11 @@ mod tests {
         let row = &row[..row.find(".px_3()").unwrap()];
         assert!(row.contains(".min_h(px(44.0))") && !row.contains(".h(px(44.0))"));
         let unenc = &code[code.find("fn unencrypted_checkbox(").unwrap()..];
-        let text = &unenc[..unenc
-            .find(".child(\"May be sent unencrypted (plain FTP")
-            .unwrap()];
+        let text = &unenc[..unenc.find(".child(\"可能以明文发送（普通 FTP").unwrap()];
         let text = &text[text.rfind("div()").unwrap()..];
         assert!(text.contains(".flex_1()") && text.contains(".min_w_0()"));
         let editor = include_str!("session_editor.rs");
-        let telnet = &editor[..editor
-            .find("\"Telnet is unencrypted: everything you type")
-            .unwrap()];
+        let telnet = &editor[..editor.find("\"Telnet 未加密，输入内容").unwrap()];
         let telnet: String = telnet[telnet.rfind("icon(\"lock\"").unwrap()..]
             .split_whitespace()
             .collect();

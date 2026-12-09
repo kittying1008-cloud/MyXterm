@@ -393,15 +393,15 @@ fn tab_order(s: &Shape) -> Vec<Stop> {
 fn pages_for(kind: Kind) -> Vec<(Page, &'static str)> {
     let mut v = Vec::new();
     match kind {
-        Kind::Ssh => v.extend([(Page::Advanced, "Advanced SSH"), (Page::Network, "Network")]),
-        Kind::Mosh => v.push((Page::Advanced, "SSH login")),
-        Kind::Serial => v.push((Page::Serial, "Serial settings")),
+        Kind::Ssh => v.extend([(Page::Advanced, "高级 SSH"), (Page::Network, "网络")]),
+        Kind::Mosh => v.push((Page::Advanced, "SSH 登录")),
+        Kind::Serial => v.push((Page::Serial, "串口设置")),
         Kind::Telnet | Kind::Rdp | Kind::Vnc | Kind::Local => {}
     }
     if logs(kind) {
-        v.push((Page::Logging, "Logging"));
+        v.push((Page::Logging, "日志"));
     }
-    v.push((Page::Bookmark, "Bookmark"));
+    v.push((Page::Bookmark, "书签"));
     v
 }
 
@@ -494,15 +494,15 @@ fn editor_fit(window_w: f32) -> EditorFit {
 
 fn kind_blurb(k: Kind) -> &'static str {
     match k {
-        Kind::Ssh => "Terminal and files over SSH.",
-        Kind::Mosh => "SSH that survives roaming and sleep (needs mosh on both ends).",
-        Kind::Telnet => "Plain-text terminal for legacy devices. Unencrypted.",
-        Kind::Serial => "A console port on this computer (USB or built-in).",
+        Kind::Ssh => "通过 SSH 使用终端和传输文件。",
+        Kind::Mosh => "支持网络切换与休眠恢复的 SSH 连接，两端都需安装 mosh。",
+        Kind::Telnet => "用于旧设备的明文终端，连接未加密。",
+        Kind::Serial => "连接本机的 USB 或内置控制台串口。",
         Kind::Rdp => {
-            "Remote desktop (Windows, xrdp, GNOME): in a MyXterm tab or the system RDP client, as set in \u{201c}Open in\u{201d} below."
+            "远程桌面（Windows、xrdp、GNOME）：按下方“打开方式”的设置，在 MyXterm 标签页或系统 RDP 客户端中打开。"
         }
-        Kind::Vnc => "Remote screen, opened in the system VNC viewer.",
-        Kind::Local => "A shell on this computer.",
+        Kind::Vnc => "远程屏幕，在系统 VNC 查看器中打开。",
+        Kind::Local => "打开本机 Shell。",
     }
 }
 
@@ -563,13 +563,13 @@ fn custom_env(text: &str) -> Option<String> {
 /// A custom environment name: at most [`ENV_CUSTOM_MAX`] characters, letters, digits, spaces, `-`, `_` and `.`.
 fn check_custom_env(name: &str) -> Result<(), String> {
     if name.chars().count() > ENV_CUSTOM_MAX {
-        return Err(format!("environment: at most {ENV_CUSTOM_MAX} characters"));
+        return Err(format!("环境名称：最多 {ENV_CUSTOM_MAX} 个字符"));
     }
     if !name
         .chars()
         .all(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_' | '.'))
     {
-        return Err("environment: letters, digits, spaces, - _ and . only".into());
+        return Err("环境名称：仅允许字母、数字、空格及 - _ .".into());
     }
     Ok(())
 }
@@ -694,14 +694,12 @@ const X11_HINT: &str = "Untrusted (the default) limits what remote X programs ca
 fn engine_hint(e: Engine) -> &'static str {
     match e {
         Engine::Builtin => {
-            "Sign-in in the tab, stored passwords, and Files over the same connection. Doesn't read ~/.ssh/config; no agent forwarding or remote command yet."
+            "在标签页内登录，支持已存密码，文件面板共用连接。不读取 ~/.ssh/config；暂不支持代理转发或远程命令。"
         }
         Engine::System if cfg!(windows) => {
-            "Off: the system ssh in the terminal. Windows OpenSSH can't share the connection, so Files signs in again."
+            "关闭时使用终端中的系统 ssh。Windows OpenSSH 无法共享连接，文件面板需要重新登录。"
         }
-        Engine::System => {
-            "Off: your system ssh (reads ~/.ssh/config, asks for passwords in the terminal)."
-        }
+        Engine::System => "关闭时使用系统 ssh（读取 ~/.ssh/config，在终端中输入密码）。",
     }
 }
 
@@ -725,16 +723,16 @@ fn parse_num<T: std::str::FromStr>(what: &str, s: &str) -> Result<Option<T>, Str
     }
     s.parse()
         .map(Some)
-        .map_err(|_| format!("{what}: `{s}` is not a number"))
+        .map_err(|_| format!("{what}：“{s}”不是数字"))
 }
 
 /// The Save and Save & connect labels. While risky PROD changes wait for their second Save, the buttons say that
 /// the next press confirms them (S13.02: the first Save of a PROD removal looked like it did nothing).
 pub(crate) fn save_labels(confirm_pending: bool) -> (&'static str, &'static str) {
     if confirm_pending {
-        ("Confirm save", "Confirm & connect")
+        ("确认保存", "确认并连接")
     } else {
-        ("Save", "Save & connect")
+        ("保存", "保存并连接")
     }
 }
 
@@ -748,12 +746,12 @@ pub(crate) fn needs_confirm(risky: &[String], shown: Option<&[String]>) -> bool 
 pub(crate) fn confirm_text(risky: &[String]) -> String {
     let removes_prod = risky.iter().any(|r| r.starts_with("environment: "));
     let what = if removes_prod {
-        "Removes the PROD mark"
+        "移除生产环境标记"
     } else {
-        "Changes a PROD session"
+        "修改生产会话"
     };
     format!(
-        "{what}: {}. Nothing is saved yet: press Confirm save (or Confirm & connect) to apply.",
+        "{what}：{}。尚未保存，请点击“确认保存”或“确认并连接”以应用。",
         risky.join("; ")
     )
 }
@@ -782,14 +780,14 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
         new.port.map(|p| p.to_string()),
     );
     diff("port", op.as_deref(), np.as_deref());
-    diff("jump hosts", old.jump.as_deref(), new.jump.as_deref());
+    diff("跳板机", old.jump.as_deref(), new.jump.as_deref());
     diff(
-        "key file",
+        "密钥文件",
         old.identity_file.as_deref(),
         new.identity_file.as_deref(),
     );
     diff(
-        "remote command",
+        "远程命令",
         old.ssh.remote_command.as_deref(),
         new.ssh.remote_command.as_deref(),
     );
@@ -819,13 +817,9 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
             new.environment.as_deref(),
         );
     }
+    diff("串口", Some(&old.serial.port), Some(&new.serial.port));
     diff(
-        "serial port",
-        Some(&old.serial.port),
-        Some(&new.serial.port),
-    );
-    diff(
-        "tunnel via",
+        "隧道经过",
         old.desktop.tunnel_via.as_deref(),
         new.desktop.tunnel_via.as_deref(),
     );
@@ -861,33 +855,29 @@ pub(crate) fn risky_changes(old: &Entry, new: &Entry, is_new: bool) -> Vec<Strin
         if a.unwrap_or("") != b.unwrap_or("") {
             out.push(format!(
                 "{what}: {} → {}",
-                a.filter(|s| !s.is_empty()).unwrap_or("(app setting)"),
-                b.filter(|s| !s.is_empty()).unwrap_or("(app setting)")
+                a.filter(|s| !s.is_empty()).unwrap_or("（应用设置）"),
+                b.filter(|s| !s.is_empty()).unwrap_or("（应用设置）")
             ));
         }
     };
     diff(
-        "log folder",
+        "日志目录",
         old.log.folder.as_deref(),
         new.log.folder.as_deref(),
     );
     diff(
-        "log file name",
+        "日志文件名",
         old.log.template.as_deref(),
         new.log.template.as_deref(),
     );
     let ie = |o: Option<LogIfExists>| o.map(if_exists_name);
-    diff(
-        "if the log exists",
-        ie(old.log.if_exists),
-        ie(new.log.if_exists),
-    );
+    diff("日志已存在时", ie(old.log.if_exists), ie(new.log.if_exists));
     out
 }
 
 fn log_mode_name(m: LogMode) -> &'static str {
     match m {
-        LogMode::Follow => "app setting",
+        LogMode::Follow => "应用设置",
         LogMode::Always => "always",
         LogMode::Never => "never",
     }
@@ -895,7 +885,7 @@ fn log_mode_name(m: LogMode) -> &'static str {
 
 fn if_exists_name(m: LogIfExists) -> &'static str {
     match m {
-        LogIfExists::New => "new file",
+        LogIfExists::New => "新建文件",
         LogIfExists::Append => "append",
     }
 }
@@ -932,19 +922,19 @@ impl SessionEditor {
             input
         };
         let e = &base;
-        let host = field("server.example or 192.0.2.10", &e.host, true, 253, cx);
+        let host = field("server.example 或 192.0.2.10", &e.host, true, 253, cx);
         // Bytes, not characters: an RDP name may be 256 characters of any script (SSH still checks its own 64).
-        let user = field("login (optional)", opt(&e.user), true, 1024, cx);
+        let user = field("登录用户名（可选）", opt(&e.user), true, 1024, cx);
         let port = field("22", &num(e.port), true, 5, cx);
         let key = field(
-            "agent keys by default, or ~/.ssh/id_ed25519",
+            "默认使用代理中的密钥，或 ~/.ssh/id_ed25519",
             opt(&e.identity_file),
             true,
             1024,
             cx,
         );
         let remote_cmd = field(
-            "e.g. sudo -i   (runs instead of the login shell)",
+            "例如 sudo -i（替代登录 shell 执行）",
             opt(&e.ssh.remote_command),
             true,
             1024,
@@ -952,19 +942,13 @@ impl SessionEditor {
         );
         let keepalive = field("off", &num(e.ssh.keepalive_secs), true, 4, cx);
         let jump = field(
-            "user@bastion:22, user@inner   (in order)",
+            "user@bastion:22, user@inner（按顺序连接）",
             opt(&e.jump),
             true,
             1024,
             cx,
         );
-        let timeout = field(
-            "system default",
-            &num(e.ssh.connect_timeout_secs),
-            true,
-            4,
-            cx,
-        );
+        let timeout = field("系统默认值", &num(e.ssh.connect_timeout_secs), true, 4, cx);
         let px = e.ssh.proxy.as_ref();
         let proxy_host = field(
             "proxy.example or 192.0.2.1",
@@ -975,7 +959,7 @@ impl SessionEditor {
         );
         let proxy_port = field("1080 / 3128", &num(px.map(|p| p.port)), true, 5, cx);
         let proxy_user = field(
-            "none, or the credential's login",
+            "不使用，或使用凭据中的登录名",
             px.and_then(|p| p.username.as_deref()).unwrap_or(""),
             true,
             255,
@@ -988,11 +972,11 @@ impl SessionEditor {
             4096,
             cx,
         );
-        let name = field("defaults to user@host", &e.name, false, 128, cx);
+        let name = field("默认使用 user@host", &e.name, false, 128, cx);
         let env_custom = opens_as_custom(e.environment.as_deref());
         // Bytes: 12 characters of any script fit; the character count is checked at Save.
         let env_text = field(
-            "e.g. QA",
+            "例如 QA",
             if env_custom {
                 e.environment.as_deref().unwrap_or("")
             } else {
@@ -1003,24 +987,24 @@ impl SessionEditor {
             cx,
         );
         let folder = field(
-            "e.g. DC-East/Firewalls   (empty = top level)",
+            "例如 DC-East/Firewalls（留空表示顶层）",
             &e.folder.join("/"),
             false,
             256,
             cx,
         );
-        let notes = field("optional", opt(&e.notes), false, 1024, cx);
-        let workdir = field("home folder", opt(&e.working_dir), true, 1024, cx);
-        let via_query = field("Tunnel through a saved SSH session…", "", false, 128, cx);
+        let notes = field("可选", opt(&e.notes), false, 1024, cx);
+        let workdir = field("用户主目录", opt(&e.working_dir), true, 1024, cx);
+        let via_query = field("通过已保存的 SSH 会话建立隧道…", "", false, 128, cx);
         let log_folder = field(
-            "app log folder   (or a folder inside it, e.g. DC-East/Core)",
+            "应用日志目录（或其子目录，例如 DC-East/Core）",
             opt(&e.log.folder),
             true,
             1024,
             cx,
         );
         let log_template = field(
-            "app setting   (e.g. {host}_{date}_{time}.log)",
+            "应用设置（例如 {host}_{date}_{time}.log）",
             opt(&e.log.template),
             true,
             512,
@@ -1264,7 +1248,7 @@ impl SessionEditor {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Use folder".into()),
+            prompt: Some("使用此目录".into()),
         });
         let base = self.app_log.base_root().ok();
         cx.spawn_in(window, async move |this, cx| {
@@ -1322,8 +1306,10 @@ impl SessionEditor {
 
     /// The baud rate: the custom field if filled, else the selected chip (kept in `base`).
     fn baud_value(&self, cx: &App) -> Result<u32, String> {
-        Ok(parse_num::<u32>("baud rate", &self.text(&self.baud, cx))?
-            .unwrap_or(self.base.serial.baud))
+        Ok(
+            parse_num::<u32>("波特率", &self.text(&self.baud, cx))?
+                .unwrap_or(self.base.serial.baud),
+        )
     }
 
     /// Treat the loaded entry as a template for a new session (e.g. copying a read-only `~/.ssh/config` host).
@@ -1385,7 +1371,7 @@ impl SessionEditor {
                 let default_name = match (&e.wsl_distro, &e.shell) {
                     (Some(d), _) => format!("WSL {d}"),
                     (None, Some(s)) => crate::shells::display_name(s),
-                    (None, None) => "Local shell".into(),
+                    (None, None) => "本地 Shell".into(),
                 };
                 e.name = none_if_empty(self.text(&self.name, cx)).unwrap_or(default_name);
             }
@@ -1455,11 +1441,11 @@ impl SessionEditor {
                 if port.chars().any(char::is_control) {
                     return Err("serial port can't contain control characters".into());
                 }
-                let break_ms = parse_num::<u32>("BREAK length", &self.text(&self.break_ms, cx))?;
+                let break_ms = parse_num::<u32>("BREAK 持续时间", &self.text(&self.break_ms, cx))?;
                 if let Some(ms) = break_ms
                     && !(1..=5000).contains(&ms)
                 {
-                    return Err("BREAK length must be 1–5000 ms".into());
+                    return Err("BREAK 持续时间必须为 1–5000 毫秒".into());
                 }
                 e.serial = SerialOptions {
                     port,
@@ -1479,22 +1465,22 @@ impl SessionEditor {
                     .unwrap_or("serial")
                     .to_string();
                 e.name = none_if_empty(self.text(&self.name, cx))
-                    .unwrap_or_else(|| format!("{short} console"));
+                    .unwrap_or_else(|| format!("{short} 控制台"));
             }
             Kind::Telnet => {
                 let host = self.text(&self.host, cx).trim().to_string();
                 if host.is_empty() {
-                    return Err("telnet host is required".into());
+                    return Err("请输入 Telnet 主机".into());
                 }
                 if host.chars().any(|c| c.is_whitespace() || c.is_control()) {
-                    return Err("host can't contain spaces or control characters".into());
+                    return Err("主机名不能包含空格或控制字符".into());
                 }
                 e.host = host;
                 e.user = None;
                 e.port = parse_num::<u16>("port", &self.text(&self.telnet_port, cx))?
                     .filter(|p| *p != myxterm_sessions::TELNET_PORT);
                 if e.port == Some(0) {
-                    return Err("port must be 1–65535".into());
+                    return Err("端口必须为 1–65535".into());
                 }
                 e.name = none_if_empty(self.text(&self.name, cx))
                     .unwrap_or_else(|| format!("telnet {}", e.host));
@@ -1512,8 +1498,7 @@ impl SessionEditor {
                 e.ssh.engine = self.engine;
                 e.ssh.remote_command = none_if_empty(self.text(&self.remote_cmd, cx));
                 e.ssh.keepalive_secs = parse_num("keepalive", &self.text(&self.keepalive, cx))?;
-                e.ssh.connect_timeout_secs =
-                    parse_num("connect timeout", &self.text(&self.timeout, cx))?;
+                e.ssh.connect_timeout_secs = parse_num("连接超时", &self.text(&self.timeout, cx))?;
                 self.build_proxy(&mut e, cx)?;
                 let t = connect::from_entry(&e)?;
                 if t.is_builtin()
@@ -1536,7 +1521,7 @@ impl SessionEditor {
             ProxyMode::Command => {
                 let argv = connect::split_args(&self.text(&self.proxy_cmd, cx))?;
                 if argv.is_empty() {
-                    return Err("proxy command: type the program and its arguments".into());
+                    return Err("代理命令：输入程序及参数".into());
                 }
                 e.ssh.proxy_command = argv;
                 return Ok(());
@@ -1546,14 +1531,13 @@ impl SessionEditor {
         };
         let host = self.text(&self.proxy_host, cx).trim().to_string();
         if host.is_empty() {
-            return Err("proxy host is required".into());
+            return Err("请输入代理主机".into());
         }
-        let port = parse_num::<u16>("proxy port", &self.text(&self.proxy_port, cx))?.unwrap_or(
-            match kind {
+        let port =
+            parse_num::<u16>("代理端口", &self.text(&self.proxy_port, cx))?.unwrap_or(match kind {
                 ProxyKind::Socks5 => 1080,
                 ProxyKind::Http => 3128,
-            },
-        );
+            });
         e.ssh.proxy = Some(Proxy {
             kind,
             host,
@@ -1823,7 +1807,7 @@ impl SessionEditor {
                     div()
                         .font_weight(FontWeight::NORMAL)
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child("required"),
+                        .child("必填"),
                 )
             })
     }
@@ -1945,13 +1929,13 @@ impl SessionEditor {
         _cx: &mut Context<Self>,
     ) -> (gpui::Stateful<gpui::Div>, bool, Pick) {
         let (id, text, sub) = match kind {
-            Kind::Ssh => ("kind-ssh", "SSH", "terminal + files"),
-            Kind::Local => ("kind-local", "Local", crate::platform::local_label()),
-            Kind::Serial => ("kind-serial", "Serial", "console port"),
+            Kind::Ssh => ("kind-ssh", "SSH", "终端与文件"),
+            Kind::Local => ("kind-local", "本地", crate::platform::local_label()),
+            Kind::Serial => ("kind-serial", "串口", "控制台串口"),
             Kind::Telnet => ("kind-telnet", "Telnet", "unencrypted"),
-            Kind::Mosh => ("kind-mosh", "Mosh", "roaming SSH"),
-            Kind::Rdp => ("kind-rdp", "RDP", "system client"),
-            Kind::Vnc => ("kind-vnc", "VNC", "system viewer"),
+            Kind::Mosh => ("kind-mosh", "Mosh", "支持网络切换的 SSH"),
+            Kind::Rdp => ("kind-rdp", "RDP", "系统客户端"),
+            Kind::Vnc => ("kind-vnc", "VNC", "系统查看器"),
         };
         let icon_name = crate::workspace::kind_icon(kind);
         let on = self.kind == kind;
@@ -2091,7 +2075,7 @@ impl SessionEditor {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("Use key".into()),
+            prompt: Some("使用此密钥".into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -2119,13 +2103,13 @@ impl SessionEditor {
         match self.page {
             Page::Advanced => body
                 .child(Self::row(
-                    "Private key",
+                    "私钥",
                     div()
                         .flex()
                         .gap_2()
                         .child(div().flex_1().min_w_0().child(self.input(Field::Key)))
                         .child(
-                            self.stop(Button::PickKey.into(), Workspace::button("pick-key", "key", "Choose…", false), cx)
+                            self.stop(Button::PickKey.into(), Workspace::button("pick-key", "key", "选择…", false), cx)
                                 .h(px(28.0))
                                 .on_click(cx.listener(|this, _, window, cx| this.pick_key(window, cx))),
                         ),
@@ -2142,21 +2126,21 @@ impl SessionEditor {
                     )
                 })
                 .when(self.kind == Kind::Ssh, |d| d
-                .child(Self::row("Remote command", self.input(Field::RemoteCmd), None))
-                .child(Self::row("Keepalive (s)", div().w(px(96.0)).child(self.input(Field::Keepalive)), Some("sends a probe when idle")))
+                .child(Self::row("远程命令", self.input(Field::RemoteCmd), None))
+                .child(Self::row("保活间隔（秒）", div().w(px(96.0)).child(self.input(Field::Keepalive)), Some("空闲时发送探测包")))
                 .child(
                     div()
                         .flex()
                         .flex_wrap()
                         .gap_x_6()
                         .pl(px(162.0))
-                        .child(self.checkbox(Check::Compress, self.compression, "Compression", None, |t| t.compression = !t.compression, cx))
-                        .child(self.checkbox(Check::X11, self.x11, "X11 forwarding", None, |t| t.x11 = !t.x11, cx))
+                        .child(self.checkbox(Check::Compress, self.compression, "压缩", None, |t| t.compression = !t.compression, cx))
+                        .child(self.checkbox(Check::X11, self.x11, "X11 转发", None, |t| t.x11 = !t.x11, cx))
                         .child(self.checkbox(
                             Check::Agent,
                             self.agent,
-                            "Agent forwarding",
-                            Some("the remote host can use your keys while connected"),
+                            "代理转发",
+                            Some("连接期间远程主机可以使用您的密钥"),
                             |t| t.agent = !t.agent,
                             cx,
                         )),
@@ -2170,8 +2154,8 @@ impl SessionEditor {
                             .child(self.checkbox(
                                 Check::X11Trusted,
                                 self.x11_trusted,
-                                "Trusted X11",
-                                Some("remote X programs get full access to your display: other windows, keystrokes, screen"),
+                                "可信 X11 转发",
+                                Some("远程 X 程序将获得对显示器、其他窗口、键盘输入和屏幕的完整访问权限"),
                                 |t| t.x11_trusted = !t.x11_trusted,
                                 cx,
                             ))
@@ -2192,7 +2176,7 @@ impl SessionEditor {
                         .child(self.checkbox(
                             Check::Engine,
                             self.engine == Engine::Builtin,
-                            "Use MyXterm's SSH engine (instead of system ssh)",
+                            "使用 MyXterm 内置 SSH 引擎",
                             None,
                             |t| {
                                 t.engine = match t.engine {
@@ -2211,8 +2195,8 @@ impl SessionEditor {
                 ))
                 .into_any_element(),
             Page::Network => body
-                .child(Self::row("Jump hosts", self.input(Field::Jump), Some("ProxyJump, in order")))
-                .child(Self::row("Connect timeout (s)", div().w(px(96.0)).child(self.input(Field::Timeout)), None))
+                .child(Self::row("跳板主机", self.input(Field::Jump), Some("按连接顺序填写 ProxyJump")))
+                .child(Self::row("连接超时（秒）", div().w(px(96.0)).child(self.input(Field::Timeout)), None))
                 .child(self.proxy_group(cx))
                 .into_any_element(),
             Page::Serial => {
@@ -2250,11 +2234,11 @@ impl SessionEditor {
                 }
                 let presets =
                     self.choices(Group::Presets, div().flex().flex_wrap().gap_2(), presets, cx);
-                body.child(Self::row("Presets", presets, None))
+                body.child(Self::row("预设", presets, None))
                     .child(Self::row(
-                        "BREAK length (ms)",
+                        "BREAK 持续时间（毫秒）",
                         div().w(px(96.0)).child(self.input(Field::BreakMs)),
-                        Some("Send BREAK in the tab; 250 ms default"),
+                        Some("在标签页中发送 BREAK，默认 250 毫秒"),
                     ))
                     .child(
                         div()
@@ -2263,9 +2247,9 @@ impl SessionEditor {
                             .text_size(px(size::UI_SECONDARY))
                             .text_color(c(color::TEXT_TERTIARY))
                             .child(if cfg!(target_os = "linux") {
-                                "Vendor values follow each vendor's console documentation. On Linux, serial devices need the dialout group (uucp on Arch)."
+                                "厂商预设值参照各厂商的控制台文档。Linux 上需加入 dialout 组（Arch 上为 uucp）才能使用串口。"
                             } else {
-                                "Vendor values follow each vendor's console documentation."
+                                "厂商预设值参照各厂商的控制台文档。"
                             }),
                     )
                     .into_any_element()
@@ -2301,13 +2285,13 @@ impl SessionEditor {
                 let chips = (!chips.is_empty()).then(|| {
                     self.choices(Group::Folders, div().flex().flex_wrap().gap_1(), chips, cx)
                 });
-                body.child(Self::row("Folder", self.input(Field::Folder), None))
+                body.child(Self::row("文件夹", self.input(Field::Folder), None))
                     .children(chips.map(|g| div().pl(px(162.0)).pt_1().child(g)))
-                    .child(Self::row("Notes", self.input(Field::Notes), None))
+                    .child(Self::row("备注", self.input(Field::Notes), None))
                     .child(div().pl(px(162.0)).child(self.checkbox(
                         Check::Favorite,
                         self.favorite,
-                        "Favorite (pinned at the top of Hosts)",
+                        "收藏（置顶显示在主机列表中）",
                         None,
                         |t| t.favorite = !t.favorite,
                         cx,
@@ -2361,7 +2345,7 @@ impl SessionEditor {
             };
             let label = env
                 .as_deref()
-                .map_or_else(|| "None".to_string(), crate::workspace::env_label);
+                .map_or_else(|| "无".to_string(), crate::workspace::env_label);
             let chip = div()
                 .id(("env-chip", i))
                 .h(px(24.0))
@@ -2426,7 +2410,7 @@ impl SessionEditor {
                     .text_color(c(color::TEXT_SECONDARY))
                     .hover(|s| s.text_color(c(color::TEXT))),
             })
-            .child("Custom\u{2026}");
+            .child("自定义…");
         items.push((
             chip,
             on,
@@ -2451,7 +2435,7 @@ impl SessionEditor {
             div()
                 .text_size(px(size::UI_SECONDARY))
                 .text_color(c(color::PROD_TEXT))
-                .child("Counts as PROD")
+                .child("视为生产环境")
         })
     }
 
@@ -2514,13 +2498,13 @@ impl SessionEditor {
             }
         };
         let Some((id, label, _, external)) = self.chosen_credential() else {
-            self.pw_notice = Some(("This credential no longer exists.".into(), true));
+            self.pw_notice = Some(("此凭据已不存在。".into(), true));
             cx.notify();
             return;
         };
         if external {
             self.pw_notice = Some((
-                "This password lives in a password manager: change it there.".into(),
+                "此密码由密码管理器保存，请在密码管理器中修改。".into(),
                 true,
             ));
             cx.notify();
@@ -2557,7 +2541,7 @@ impl SessionEditor {
         }
         self.pw_forget_armed = false;
         let Some((id, label, _, _)) = self.chosen_credential() else {
-            self.pw_notice = Some(("This credential no longer exists.".into(), true));
+            self.pw_notice = Some(("此凭据已不存在。".into(), true));
             cx.notify();
             return;
         };
@@ -2643,7 +2627,7 @@ impl SessionEditor {
                 row = row.child(
                     self.stop(
                         Button::PwChange.into(),
-                        Workspace::button("pw-change", "refresh", "Change password\u{2026}", false),
+                        Workspace::button("pw-change", "refresh", "修改密码…", false),
                         cx,
                     )
                     .h(px(26.0))
@@ -2659,9 +2643,9 @@ impl SessionEditor {
                         "pw-forget",
                         "close",
                         if self.pw_forget_armed {
-                            "Forget it everywhere? Click again"
+                            "再次点击，确认从所有会话中移除此密码"
                         } else {
-                            "Forget password"
+                            "忘记密码"
                         },
                         false,
                     ),
@@ -2701,9 +2685,9 @@ impl SessionEditor {
                                     "pw-save",
                                     "lock",
                                     if busy {
-                                        "Saving\u{2026}"
+                                        "正在保存…"
                                     } else {
-                                        "Save new password"
+                                        "保存新密码"
                                     },
                                     true,
                                 ),
@@ -2717,7 +2701,7 @@ impl SessionEditor {
                         .child(
                             self.stop(
                                 Button::PwCancel.into(),
-                                Workspace::button("pw-cancel", "close", "Cancel", false),
+                                Workspace::button("pw-cancel", "close", "取消", false),
                                 cx,
                             )
                             .h(px(26.0))
@@ -2794,11 +2778,11 @@ impl SessionEditor {
         let mut items = vec![chip(
             None,
             if ssh {
-                "SSH keys / agent".into()
+                "SSH 密钥 / 代理".into()
             } else if rdp {
-                "Type the password".into()
+                "输入密码".into()
             } else {
-                "None (type it)".into()
+                "无（手动输入）".into()
             },
             self.credential.is_none(),
         )];
@@ -2815,20 +2799,20 @@ impl SessionEditor {
             .flex()
             .flex_col()
             .gap(px(4.0))
-            .child(Self::label("Sign in with"))
+            .child(Self::label("登录方式"))
             .child(row)
             .child(
                 div()
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(if missing { color::WARN } else { color::TEXT_TERTIARY }))
                     .child(if missing {
-                        "This session's credential no longer exists. Pick another or use keys."
+                        "此会话的凭据已不存在，请选择其他凭据或使用密钥。"
                     } else if rdp {
                         "RDP in a tab only: the credential's password is sent for you inside Network Level Authentication, after the server's certificate is verified. The system client always asks itself."
                     } else if !ssh {
                         TELNET_SAVED_HINT
                     } else if self.credentials.is_empty() {
-                        "Add named logins in Shell > Credentials. Secrets stay in the system store."
+                        "可在“工具 → 凭据”中添加登录信息，密码等机密信息保存在系统凭据存储中。"
                     } else if self.engine == Engine::Builtin {
                         "Built-in SSH engine: the credential's login name is used when Username is empty, and its password is sent for you once, at this host's own password prompt (a jump host uses its own saved session's credential, never this one). Without a credential, the sign-in card offers \u{201c}Remember this password\u{201d}."
                     } else if cfg!(unix) {
@@ -2848,7 +2832,7 @@ impl SessionEditor {
                             this.page = Page::Advanced;
                             cx.notify();
                         }))
-                        .child("On Windows, stored passwords need the built-in SSH engine: turn it on in Advanced SSH."),
+                        .child("在 Windows 上使用已存密码需启用内置 SSH 引擎，可在“高级 SSH”中开启。"),
                 )
             })
     }
@@ -2868,12 +2852,12 @@ impl SessionEditor {
         };
         let mode = div().pl(px(162.0)).pt_2().child(self.chip_group(
             Group::ProxyMode,
-            "Proxy",
+            "代理",
             &[
-                (ProxyMode::None, "None"),
+                (ProxyMode::None, "无"),
                 (ProxyMode::Socks5, "SOCKS5"),
                 (ProxyMode::Http, "HTTP CONNECT"),
-                (ProxyMode::Command, "Command"),
+                (ProxyMode::Command, "命令"),
             ],
             self.proxy_mode,
             |t, m| t.proxy_mode = m,
@@ -2884,10 +2868,10 @@ impl SessionEditor {
             ProxyMode::None => {}
             ProxyMode::Command => {
                 g = g
-                    .child(Self::row("Proxy command", self.input(Field::ProxyCmd), Some("program and arguments; quote words with spaces; %h %p %r = host, port, user")))
+                    .child(Self::row("代理命令", self.input(Field::ProxyCmd), Some("程序及参数；包含空格的参数请加引号；%h %p %r 分别表示主机、端口和用户")))
                     .child(hint(
                         if self.engine == Engine::Builtin {
-                            "Run directly, never through a shell: each word reaches the program as written. It is stopped when the session closes."
+                            "直接运行程序，各参数按原样传入。会话关闭时停止程序。"
                         } else {
                             "System ssh hands it to MyXterm's helper, which starts it directly: your shell never sees the words. Jump hosts need the built-in engine."
                         },
@@ -2896,17 +2880,17 @@ impl SessionEditor {
             }
             ProxyMode::Socks5 | ProxyMode::Http => {
                 g = g
-                    .child(Self::row("Proxy host", self.input(Field::ProxyHost), None))
+                    .child(Self::row("代理主机", self.input(Field::ProxyHost), None))
                     .child(Self::row(
-                        "Proxy port",
+                        "代理端口",
                         div().w(px(96.0)).child(self.input(Field::ProxyPort)),
                         Some(if self.proxy_mode == ProxyMode::Socks5 {
-                            "empty = 1080"
+                            "留空时使用 1080"
                         } else {
-                            "empty = 3128"
+                            "留空时使用 3128"
                         }),
                     ))
-                    .child(Self::row("Proxy user", self.input(Field::ProxyUser), None));
+                    .child(Self::row("代理用户名", self.input(Field::ProxyUser), None));
                 if self.engine == Engine::Builtin {
                     g = g.child(
                         div()
@@ -2920,15 +2904,16 @@ impl SessionEditor {
                     ));
                 } else {
                     g = g.child(hint(
-                        "Proxy sign-in (user and password) needs the built-in SSH engine: turn it on in Advanced SSH.",
-                        !self.text(&self.proxy_user, cx).trim().is_empty() || self.proxy_credential.is_some(),
+                        "代理的用户名和密码认证需要内置 SSH 引擎，可在“高级 SSH”中开启。",
+                        !self.text(&self.proxy_user, cx).trim().is_empty()
+                            || self.proxy_credential.is_some(),
                     ));
                 }
                 g = g.child(hint(
                     if self.proxy_mode == ProxyMode::Socks5 {
-                        "Host names are resolved by the proxy (no local DNS lookup). With jump hosts (built-in engine only), the proxy carries the first one."
+                        "由代理解析主机名。使用跳板机时（仅限内置引擎），代理连接第一台跳板机。"
                     } else {
-                        "With jump hosts (built-in engine only), the proxy carries the first one."
+                        "使用跳板机时（仅限内置引擎），代理连接第一台跳板机。"
                     },
                     false,
                 ));
@@ -2939,7 +2924,7 @@ impl SessionEditor {
 
     /// The proxy password: none, or a named credential (its secret is read only while connecting).
     fn proxy_credential_picker(&self, cx: &mut Context<Self>) -> gpui::Div {
-        let choices = std::iter::once((None, "No password".to_string())).chain(
+        let choices = std::iter::once((None, "无密码".to_string())).chain(
             self.credentials
                 .iter()
                 .take(12)
@@ -2972,14 +2957,14 @@ impl SessionEditor {
             .flex()
             .flex_col()
             .gap(px(4.0))
-            .child(Self::label("Proxy password"))
+            .child(Self::label("代理密码"))
             .child(row)
             .child(
                 div()
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(if missing { color::WARN } else { color::TEXT_TERTIARY }))
                     .child(if missing {
-                        "This proxy credential no longer exists. Pick another."
+                        "此代理凭据已不存在，请重新选择。"
                     } else {
                         "Sent only to the proxy, never to an SSH server, and not encrypted. The credential's host list must include the proxy host; its login is used when Proxy user is empty."
                     }),
@@ -3120,13 +3105,13 @@ impl SessionEditor {
                 (
                     LogMode::Follow,
                     if app.enabled {
-                        "App setting (on)"
+                        "应用设置（开启）"
                     } else {
-                        "App setting (off)"
+                        "应用设置（关闭）"
                     },
                 ),
-                (LogMode::Always, "Always"),
-                (LogMode::Never, "Never"),
+                (LogMode::Always, "始终"),
+                (LogMode::Never, "从不"),
             ],
             self.log_mode,
             |t, v| t.log_mode = v,
@@ -3138,12 +3123,12 @@ impl SessionEditor {
                 (
                     None,
                     match app.if_exists {
-                        LogIfExists::New => "App setting (new file)",
-                        LogIfExists::Append => "App setting (append)",
+                        LogIfExists::New => "应用设置（新建文件）",
+                        LogIfExists::Append => "应用设置（追加）",
                     },
                 ),
-                (Some(LogIfExists::New), "New file with a number"),
-                (Some(LogIfExists::Append), "Append"),
+                (Some(LogIfExists::New), "新建带编号的文件"),
+                (Some(LogIfExists::Append), "追加"),
             ],
             self.log_if_exists,
             |t, v| t.log_if_exists = v,
@@ -3155,13 +3140,13 @@ impl SessionEditor {
                 (
                     None,
                     if app_fmt_raw {
-                        "App setting (raw)"
+                        "应用设置（原始数据）"
                     } else {
-                        "App setting (plain)"
+                        "应用设置（纯文本）"
                     },
                 ),
-                (Some(LogFormat::Plain), "Plain text (printable output)"),
-                (Some(LogFormat::Raw), "Raw bytes (everything received)"),
+                (Some(LogFormat::Plain), "纯文本（可显示的输出）"),
+                (Some(LogFormat::Raw), "原始字节（全部接收内容）"),
             ],
             self.log_format,
             |t, v| t.log_format = v,
@@ -3170,9 +3155,9 @@ impl SessionEditor {
         let stamps = self.chip_row(
             Group::LogStamps,
             &[
-                (None, "App setting"),
-                (Some(LogStamps::Off), "None"),
-                (Some(LogStamps::Local), "Local time"),
+                (None, "应用设置"),
+                (Some(LogStamps::Off), "无"),
+                (Some(LogStamps::Local), "本地时间"),
                 (Some(LogStamps::Utc), "UTC"),
             ],
             self.log_stamps,
@@ -3184,11 +3169,11 @@ impl SessionEditor {
         let (preview, preview_bad) = match self.log_preview(cx) {
             Ok((p, outside)) => {
                 let exists = match self.log_if_exists.unwrap_or(app.if_exists) {
-                    LogIfExists::New => "a number is added if it exists",
-                    LogIfExists::Append => "appended to if it exists",
+                    LogIfExists::New => "已存在时添加编号",
+                    LogIfExists::Append => "已存在时追加",
                 };
                 let outside = if outside {
-                    " · outside the app log folder"
+                    " · 位于应用日志目录之外"
                 } else {
                     ""
                 };
@@ -3197,25 +3182,25 @@ impl SessionEditor {
             Err(e) => (format!("→ can't log: {e}"), true),
         };
         let local_note = (self.kind == Kind::Local && cfg!(windows))
-            .then_some("Local shells can't be logged on Windows yet: their output isn't tapped.");
+            .then_some("Windows 暂不支持记录本地 shell 的输出。");
         div()
             .flex()
             .flex_col()
             .gap_1()
             .pt_3()
-            .child(Self::row("Log automatically", mode, None))
+            .child(Self::row("自动记录日志", mode, None))
             .child(Self::hint_line(
-                "Never only stops the automatic start: Pane › Start or stop logging still works and uses the settings below.",
+                "“从不”仅关闭自动记录，仍可通过“窗格 › 开始或停止记录”手动操作，并使用下方设置。",
             ))
             .when_some(local_note, |d, n| d.child(Self::hint_line(n)))
             .child(Self::row(
-                "Folder",
+                "文件夹",
                 div()
                     .flex()
                     .gap_2()
                     .child(div().flex_1().min_w_0().child(self.input(Field::LogFolder)))
                     .child(
-                        self.stop(Button::PickLogFolder.into(), Workspace::button("pick-log-folder", "folder", "Choose…", false), cx)
+                        self.stop(Button::PickLogFolder.into(), Workspace::button("pick-log-folder", "folder", "选择…", false), cx)
                             .h(px(28.0))
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.pick_log_folder(window, cx)),
@@ -3224,14 +3209,14 @@ impl SessionEditor {
                 None,
             ))
             .child(Self::row(
-                "File name",
+                "文件名",
                 div()
                     .flex()
                     .gap_2()
                     .child(div().flex_1().min_w_0().child(self.input(Field::LogTemplate)))
                     .when(putty, |d| {
                         d.child(
-                            self.stop(Button::LogPutty.into(), Workspace::button("log-putty", "refresh", "Convert PuTTY codes", false), cx)
+                            self.stop(Button::LogPutty.into(), Workspace::button("log-putty", "refresh", "转换 PuTTY 格式代码", false), cx)
                                 .h(px(28.0))
                                 .on_click(cx.listener(|this, _, _, cx| {
                                     let t = myxterm_sessionlog::from_putty(
@@ -3263,20 +3248,20 @@ impl SessionEditor {
                     .collect::<Vec<_>>()
                     .join(", ")
             )))
-            .child(Self::row("If the file exists", if_exists, None))
+            .child(Self::row("文件已存在时", if_exists, None))
             .when(self.log_if_exists.unwrap_or(app.if_exists) == LogIfExists::Append, |d| {
                 d.child(Self::hint_line(
-                    "Appended logs get a header line per connection and are never split by size. Only your own private files are appended to.",
+                    "追加日志会为每次连接写入标题行，不按大小拆分。仅向您拥有的私有文件追加。",
                 ))
             })
-            .child(Self::row("Format", format, None))
+            .child(Self::row("格式", format, None))
             .child(Self::row(
-                "Timestamps",
+                "时间戳",
                 if raw {
                     div()
                         .text_size(px(size::UI_SECONDARY))
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child("Raw logs have no timestamps: they keep the bytes exactly as received.")
+                        .child("原始日志不添加时间戳，接收的字节保持原样。")
                         .into_any_element()
                 } else {
                     stamps.into_any_element()
@@ -3284,7 +3269,7 @@ impl SessionEditor {
                 None,
             ))
             .child(Self::hint_line(
-                "Only received output is logged, never what you type, so passwords never reach a log. Writes are flushed continuously. Applies to the next connection.",
+                "仅记录接收的输出，不记录您的键盘输入。日志持续写入磁盘，设置在下次连接生效。",
             ))
             .into_any_element()
     }
@@ -3312,10 +3297,10 @@ impl SessionEditor {
         let current = self.text(&self.serial_port, cx);
         let mut found = Vec::new();
         let status: Option<(String, u32)> = match &self.ports {
-            None => Some(("Looking for serial ports…".into(), color::TEXT_TERTIARY)),
-            Some(Err(e)) => Some((format!("Couldn't list ports: {e}"), color::WARN)),
+            None => Some(("正在查找串口…".into(), color::TEXT_TERTIARY)),
+            Some(Err(e)) => Some((format!("无法列出串口：{e}"), color::WARN)),
             Some(Ok(ports)) if ports.is_empty() => Some((
-                "No serial ports found. Plug in the console cable, then Refresh.".into(),
+                "未找到串口，请连接控制台线缆后刷新。".into(),
                 color::TEXT_TERTIARY,
             )),
             Some(Ok(ports)) => {
@@ -3387,12 +3372,12 @@ impl SessionEditor {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .child(self.field("Serial port *", Field::SerialPort)),
+                            .child(self.field("串口 *", Field::SerialPort)),
                     )
                     .child(
                         self.stop(
                             Button::PortsRefresh.into(),
-                            Workspace::button("ports-refresh", "refresh", "Refresh", false),
+                            Workspace::button("ports-refresh", "refresh", "刷新", false),
                             cx,
                         )
                         .h(px(28.0))
@@ -3411,7 +3396,7 @@ impl SessionEditor {
                     .flex()
                     .flex_col()
                     .gap(px(4.0))
-                    .child(Self::label("Speed (baud)"))
+                    .child(Self::label("速率（波特率）"))
                     .child(bauds),
             )
             .child(
@@ -3422,7 +3407,7 @@ impl SessionEditor {
                     .gap_y_2()
                     .child(self.chip_group(
                         Group::DataBits,
-                        "Data bits",
+                        "数据位",
                         &[(5u8, "5"), (6, "6"), (7, "7"), (8, "8")],
                         self.data_bits,
                         |t, v| t.data_bits = v,
@@ -3430,11 +3415,11 @@ impl SessionEditor {
                     ))
                     .child(self.chip_group(
                         Group::Parity,
-                        "Parity",
+                        "校验位",
                         &[
-                            (Parity::None, "None"),
-                            (Parity::Odd, "Odd"),
-                            (Parity::Even, "Even"),
+                            (Parity::None, "无"),
+                            (Parity::Odd, "奇校验"),
+                            (Parity::Even, "偶校验"),
                         ],
                         self.parity,
                         |t, v| t.parity = v,
@@ -3442,7 +3427,7 @@ impl SessionEditor {
                     ))
                     .child(self.chip_group(
                         Group::StopBits,
-                        "Stop bits",
+                        "停止位",
                         &[(1u8, "1"), (2, "2")],
                         self.stop_bits,
                         |t, v| t.stop_bits = v,
@@ -3450,9 +3435,9 @@ impl SessionEditor {
                     ))
                     .child(self.chip_group(
                         Group::Flow,
-                        "Flow control",
+                        "流量控制",
                         &[
-                            (Flow::None, "None"),
+                            (Flow::None, "无"),
                             (Flow::RtsCts, "RTS/CTS"),
                             (Flow::XonXoff, "XON/XOFF"),
                         ],
@@ -3470,21 +3455,21 @@ impl SessionEditor {
             div()
                 .flex_1()
                 .min_w_0()
-                .child(self.field("Remote host *", Field::Host)),
+                .child(self.field("远程主机 *", Field::Host)),
         );
         if rdp {
             fields = fields.child(
                 div()
                     .w(px(180.0))
                     .flex_none()
-                    .child(self.field("Username", Field::User)),
+                    .child(self.field("用户名", Field::User)),
             );
         }
         fields = fields.child(
             div()
                 .w(px(76.0))
                 .flex_none()
-                .child(self.field("Port", if rdp { Field::RdpPort } else { Field::VncPort })),
+                .child(self.field("端口", if rdp { Field::RdpPort } else { Field::VncPort })),
         );
 
         let chip = |id: Option<String>, label: String, on: bool, cx: &mut Context<Self>| {
@@ -3503,7 +3488,7 @@ impl SessionEditor {
                 }),
             )
         };
-        let mut items = vec![chip(None, "Direct".into(), self.tunnel_via.is_none(), cx)];
+        let mut items = vec![chip(None, "直接连接".into(), self.tunnel_via.is_none(), cx)];
         let mut search = None;
         match self
             .tunnel_via
@@ -3511,7 +3496,7 @@ impl SessionEditor {
             .and_then(|id| self.tunnel_hosts.iter().find(|(i, _)| i == id))
         {
             Some((id, name)) => {
-                items.push(chip(Some(id.clone()), format!("via {name}"), true, cx));
+                items.push(chip(Some(id.clone()), format!("通过 {name}"), true, cx));
             }
             None => {
                 // Search instead of one chip per host: scales to thousands of sessions, never preselects. The field
@@ -3526,7 +3511,7 @@ impl SessionEditor {
                         .collect();
                     ranked.sort_by_key(|(s, _)| std::cmp::Reverse(*s));
                     for (_, (id, name)) in ranked.into_iter().take(5) {
-                        items.push(chip(Some(id.clone()), format!("via {name}"), false, cx));
+                        items.push(chip(Some(id.clone()), format!("通过 {name}"), false, cx));
                     }
                 }
             }
@@ -3548,11 +3533,11 @@ impl SessionEditor {
             .as_ref()
             .is_some_and(|id| !self.tunnel_hosts.iter().any(|(i, _)| i == id));
         let via_hint = if missing {
-            "This session's tunnel host no longer exists. Pick another or Direct."
+            "此会话使用的隧道主机已不存在，请重新选择或使用直接连接。"
         } else if self.tunnel_hosts.is_empty() {
-            "Save an SSH session first to tunnel through it."
+            "请先保存一个 SSH 会话，以便通过它建立隧道。"
         } else {
-            "Through SSH: a local forward to this host's port, then the client connects to 127.0.0.1. Keys or agent only."
+            "通过 SSH：将此主机的端口转发到本地，客户端连接 127.0.0.1。仅支持密钥或代理认证。"
         };
 
         let mut checks = div().flex().flex_wrap().gap_x_6();
@@ -3561,7 +3546,7 @@ impl SessionEditor {
                 .child(self.checkbox(
                     Check::Fullscreen,
                     self.fullscreen,
-                    "Full screen",
+                    "全屏",
                     None,
                     |t| t.fullscreen = !t.fullscreen,
                     cx,
@@ -3569,8 +3554,8 @@ impl SessionEditor {
                 .child(self.checkbox(
                     Check::Tofu,
                     self.cert_tofu,
-                    "FreeRDP: trust the certificate on first use",
-                    Some("only the first certificate is trusted"),
+                    "FreeRDP：首次使用时信任证书",
+                    Some("仅信任首次接收的证书"),
                     |t| t.cert_tofu = !t.cert_tofu,
                     cx,
                 ));
@@ -3589,21 +3574,21 @@ impl SessionEditor {
                 )
             };
             let items = vec![
-                chip("embed-auto", "As in Settings", None, cx),
-                chip("embed-tab", "MyXterm tab (built-in)", Some(true), cx),
-                chip("embed-system", "System app", Some(false), cx),
+                chip("embed-auto", "使用应用设置", None, cx),
+                chip("embed-tab", "MyXterm 标签页（内置）", Some(true), cx),
+                chip("embed-system", "系统应用", Some(false), cx),
             ];
             div()
                 .flex()
                 .flex_col()
                 .gap(px(4.0))
-                .child(Self::label("Open in"))
+                .child(Self::label("打开方式"))
                 .child(self.choices(Group::OpenIn, div().flex().flex_wrap().gap_1(), items, cx))
                 .child(self.checkbox(
                     Check::RequireNla,
                     self.require_nla,
                     myxterm_rdp::REQUIRE_NLA_SETTING,
-                    Some("servers without NLA (xrdp, for example) are refused; off, MyXterm asks once per host before TLS without NLA"),
+                    Some("拒绝不支持 NLA 的服务器（例如 xrdp）；关闭时，首次以不含 NLA 的 TLS 连接每台主机前会询问确认"),
                     |t| t.require_nla = !t.require_nla,
                     cx,
                 ))
@@ -3621,7 +3606,7 @@ impl SessionEditor {
                 "Opens in a MyXterm tab unless \u{201c}Open in\u{201d} or Settings > RDP client says the system app: Microsoft's Windows App (or FreeRDP from Homebrew), which asks for the password itself. With no such app installed, the tab opens."
             }
             (crate::remote_desktop::Os::Mac, false) => {
-                "Opens in Screen Sharing. It asks for the password; MyXterm never stores or passes one."
+                "在“屏幕共享”中打开，由它询问密码。MyXterm 不保存或传递此密码。"
             }
             (crate::remote_desktop::Os::Windows, true) => {
                 "Opens in a MyXterm tab unless \u{201c}Open in\u{201d} or Settings > RDP client says the system app: Remote Desktop Connection (mstsc), which asks for the password itself."
@@ -3646,7 +3631,7 @@ impl SessionEditor {
                     .flex()
                     .flex_col()
                     .gap(px(4.0))
-                    .child(Self::label("Connect"))
+                    .child(Self::label("连接"))
                     .child(vias)
                     .child(
                         div()
@@ -3697,7 +3682,7 @@ impl SessionEditor {
                 }),
             )
         };
-        let default = format!("Default · {}", crate::platform::local_shell().2);
+        let default = format!("默认 · {}", crate::platform::local_shell().2);
         let none_chosen = self.shell.is_none() && self.wsl_distro.is_none();
         let mut row = vec![chip(
             "sh-default".into(),
@@ -3709,7 +3694,7 @@ impl SessionEditor {
         )];
         let mut listed = false;
         let status = match &self.shells {
-            None => Some("Looking for shells…"),
+            None => Some("正在查找 Shell…"),
             Some(found) => {
                 for (i, p) in found.iter().take(24).enumerate() {
                     let on = match &p.wsl_distro {
@@ -3733,8 +3718,8 @@ impl SessionEditor {
         let saved_missing = !none_chosen && !listed && self.shells.is_some();
         if saved_missing {
             let label = match (&self.wsl_distro, &self.shell) {
-                (Some(d), _) => format!("WSL · {d} (not found)"),
-                (None, Some(s)) => format!("{s} (not found)"),
+                (Some(d), _) => format!("WSL · {d}（未找到）"),
+                (None, Some(s)) => format!("{s}（未找到）"),
                 (None, None) => String::new(),
             };
             row.push(chip(
@@ -3764,12 +3749,12 @@ impl SessionEditor {
                     .child(match status {
                         Some(s) => s.to_string(),
                         None if saved_missing => {
-                            "The saved shell isn't on this machine; the default shell opens instead.".into()
+                            "本机不存在保存的 Shell，将使用默认 Shell。".into()
                         }
                         None if cfg!(windows) => {
                             "WSL distributions open with wsl.exe -d <name>; their start directory is ~ or an absolute Linux path.".into()
                         }
-                        None => "Shells from /etc/shells and PATH; they start as login shells.".into(),
+                        None => "从 /etc/shells 和 PATH 查找 Shell，并以登录 Shell 方式启动。".into(),
                     }),
             )
     }
@@ -3812,9 +3797,9 @@ impl Render for SessionEditor {
         self.rendered.get_mut().clear();
         let fit = editor_fit(f32::from(window.viewport_size().width));
         let title = if self.is_new {
-            "New session".to_string()
+            "新建会话".to_string()
         } else {
-            format!("Edit session · {}", self.base.name)
+            format!("编辑会话 · {}", self.base.name)
         };
         let preview = self.preview(cx);
         let basic = match self.kind {
@@ -3826,25 +3811,25 @@ impl Render for SessionEditor {
                     div()
                         .flex_1()
                         .min_w_0()
-                        .child(self.field("Remote host *", Field::Host)),
+                        .child(self.field("远程主机 *", Field::Host)),
                 )
                 .child(
                     div()
                         .w(px(180.0))
                         .flex_none()
-                        .child(self.field("Username", Field::User)),
+                        .child(self.field("用户名", Field::User)),
                 )
                 .child(
                     div()
                         .w(px(76.0))
                         .flex_none()
-                        .child(self.field("Port", Field::Port)),
+                        .child(self.field("端口", Field::Port)),
                 ),
             Kind::Local => div()
                 .flex()
                 .flex_col()
                 .gap_2()
-                .child(self.field("Start directory", Field::Workdir))
+                .child(self.field("起始目录", Field::Workdir))
                 .child(self.shell_picker(cx)),
             Kind::Serial => self.serial_basic(cx),
             Kind::Telnet => div()
@@ -3859,13 +3844,13 @@ impl Render for SessionEditor {
                             div()
                                 .flex_1()
                                 .min_w_0()
-                                .child(self.field("Remote host *", Field::Host)),
+                                .child(self.field("远程主机 *", Field::Host)),
                         )
                         .child(
                             div()
                                 .w(px(76.0))
                                 .flex_none()
-                                .child(self.field("Port", Field::TelnetPort)),
+                                .child(self.field("端口", Field::TelnetPort)),
                         ),
                 )
                 .child(
@@ -3878,7 +3863,7 @@ impl Render for SessionEditor {
                         .text_color(c(color::WARN))
                         .child(div().flex_none().pt(px(2.0)).child(icon("lock", 12.0, color::WARN)))
                         .child(div().flex_1().min_w_0().child(
-                            "Telnet is unencrypted: everything you type, passwords included, crosses the network in clear text. Use SSH where the device supports it.",
+                            "Telnet 未加密，输入内容（包括密码）会以明文传输。设备支持时请使用 SSH。",
                         )),
                 ),
         };
@@ -3902,14 +3887,14 @@ impl Render for SessionEditor {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .child(self.field("Session name", Field::Name)),
+                            .child(self.field("会话名称", Field::Name)),
                     )
                     .child(
                         div()
                             .flex()
                             .flex_col()
                             .gap(px(4.0))
-                            .child(Self::label("Environment"))
+                            .child(Self::label("环境"))
                             .child(
                                 div()
                                     .flex()
@@ -4022,7 +4007,7 @@ impl Render for SessionEditor {
                                 cx.notify();
                             }))
                             .child(icon("copy", 12.0, color::TEXT_SECONDARY))
-                            .child(if self.copied { "Copied" } else { "Copy" }),
+                            .child(if self.copied { "已复制" } else { "复制" }),
                     )
             }
             (None, None) => div().flex_1(),
@@ -4102,7 +4087,7 @@ impl Render for SessionEditor {
                                     .rounded(px(size::R_MD))
                                     .cursor_pointer()
                                     .hover(|s| s.bg(c(color::HOVER)))
-                                    .tooltip(crate::files_panel::tip("Close", &["esc"]))
+                                    .tooltip(crate::files_panel::tip("关闭", &["esc"]))
                                     .on_click(
                                         cx.listener(|_, _, _, cx| cx.emit(EditorEvent::Cancel)),
                                     )
@@ -4200,7 +4185,7 @@ impl Render for SessionEditor {
                                                         .items_center()
                                                         .child(keycap(crate::platform::SECONDARY))
                                                         .child(keycap("↩"))
-                                                        .child(" save"),
+                                                        .child(" 保存"),
                                                 )
                                                 .child(
                                                     div()
@@ -4211,7 +4196,7 @@ impl Render for SessionEditor {
                                                         .child(keycap("⇧"))
                                                         .child(keycap(crate::platform::SECONDARY))
                                                         .child(keycap("↩"))
-                                                        .child(" connect"),
+                                                        .child(" 连接"),
                                                 )
                                                 .child(
                                                     div()
@@ -4220,7 +4205,7 @@ impl Render for SessionEditor {
                                                         .gap(px(2.0))
                                                         .items_center()
                                                         .child(keycap("tab"))
-                                                        .child(" next"),
+                                                        .child(" 下一项"),
                                                 )
                                             }),
                                     )
@@ -4230,7 +4215,7 @@ impl Render for SessionEditor {
                                             Workspace::button_kind(
                                                 "ed-cancel",
                                                 "",
-                                                "Cancel",
+                                                "取消",
                                                 crate::workspace::ButtonKind::Ghost,
                                             ),
                                             cx,
@@ -4317,10 +4302,7 @@ mod tests {
         assert!(check_custom_env("Тест").is_ok());
         assert!(check_custom_env("abcdefghijkl").is_ok());
         let long = check_custom_env("abcdefghijklm").unwrap_err();
-        assert!(
-            long.contains("environment") && long.contains("12"),
-            "{long}"
-        );
+        assert!(long.contains("环境名称") && long.contains("12"), "{long}");
         assert!(check_custom_env("qa/1").is_err());
         assert!(check_custom_env("a\u{1b}b").is_err());
         for env in ["qa", "dev", "QA-2", "Preprod"] {
@@ -5004,16 +4986,16 @@ mod tests {
         assert_eq!(risky, vec!["environment: prod → (none)".to_string()]);
         // First Save: nothing shown yet, so it asks.
         assert!(needs_confirm(&risky, None));
-        assert_eq!(save_labels(false), ("Save", "Save & connect"));
+        assert_eq!(save_labels(false), ("保存", "保存并连接"));
         // While it asks, the buttons and the footer say the next press applies it.
-        assert_eq!(save_labels(true), ("Confirm save", "Confirm & connect"));
+        assert_eq!(save_labels(true), ("确认保存", "确认并连接"));
         let text = confirm_text(&risky);
         assert!(
-            text.starts_with("Removes the PROD mark: environment: prod → (none)."),
+            text.starts_with("移除生产环境标记：environment: prod → (none)。"),
             "{text}"
         );
-        assert!(text.contains("Nothing is saved yet"), "{text}");
-        assert!(text.contains("Confirm save"), "{text}");
+        assert!(text.contains("尚未保存"), "{text}");
+        assert!(text.contains("确认保存"), "{text}");
         // Second Save of the same change: applied.
         assert!(!needs_confirm(&risky, Some(&risky)));
         // Picking another environment in between: asks again, with the new change.
@@ -5030,7 +5012,7 @@ mod tests {
         let mut moved = old.clone();
         moved.host = "192.0.2.9".into();
         let r = risky_changes(&old, &moved, false);
-        assert!(confirm_text(&r).starts_with("Changes a PROD session: host:"));
+        assert!(confirm_text(&r).starts_with("修改生产会话：host:"));
         // Nothing risky (or a non-PROD session): one Save applies.
         assert!(!needs_confirm(&[], None));
         let mut lab = old.clone();
@@ -5110,10 +5092,7 @@ mod tests {
         let mut new = old.clone();
         new.serial.port = "/dev/cu.usbserial-2".into();
         let r = risky_changes(&old, &new, false);
-        assert_eq!(
-            r,
-            ["serial port: /dev/cu.usbserial-1 → /dev/cu.usbserial-2"]
-        );
+        assert_eq!(r, ["串口: /dev/cu.usbserial-1 → /dev/cu.usbserial-2"]);
         new.serial.port = old.serial.port.clone();
         new.kind = Kind::Telnet;
         assert_eq!(risky_changes(&old, &new, false), ["type: Serial → Telnet"]);
@@ -5139,17 +5118,15 @@ mod tests {
         let r = risky_changes(&old, &new, false);
         assert_eq!(r.len(), 4, "{r:?}");
         assert!(
-            r[0].starts_with("log automatically: app setting → never"),
+            r[0].starts_with("log automatically: 应用设置 → never"),
             "{r:?}"
         );
         assert!(
-            r.iter()
-                .any(|x| x == "log folder: (app setting) → Elsewhere"),
+            r.iter().any(|x| x == "日志目录: （应用设置） → Elsewhere"),
             "{r:?}"
         );
         assert!(
-            r.iter()
-                .any(|x| x == "if the log exists: (app setting) → append"),
+            r.iter().any(|x| x == "日志已存在时: （应用设置） → append"),
             "{r:?}"
         );
         old.environment = None;
@@ -5249,7 +5226,7 @@ mod env_custom_ui_tests {
         assert!(myxterm_sessions::is_prod_env(&saved));
         cx.update(|_, cx| text.update(cx, |t, cx| t.set_text("thirteen-char", cx)));
         let err = cx.update(|_, cx| ed.read(cx).build(cx)).unwrap_err();
-        assert!(err.contains("environment"), "{err}");
+        assert!(err.contains("环境名称"), "{err}");
     }
 
     /// A built-in tag in another spelling opens on its own chip, the custom field hidden, and Save keeps it as it is.

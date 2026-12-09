@@ -321,19 +321,19 @@ fn menus(cx: &mut App) {
     // The macOS menu bar is generated from the same command table as the command bar, the in-window menus and the
     // palette (DES-006 F: one table, so they can never disagree).
     let cmds = palette::commands();
-    let mut menus = vec![Menu::new("MyXterm").items([
-        MenuItem::action("About MyXterm", OpenAbout),
-        MenuItem::action("Check for Updates…", CheckForUpdates),
+    let mut menus = vec![Menu::new("MyXterm 中文版").items([
+        MenuItem::action("关于 MyXterm", OpenAbout),
+        MenuItem::action("检查更新…", CheckForUpdates),
         MenuItem::separator(),
         // macOS convention: Settings… (⌘,) lives in the app menu, too (it stays in Tools for the other OSes' menus).
-        MenuItem::action("Settings…", OpenSettings),
+        MenuItem::action("设置…", OpenSettings),
         MenuItem::separator(),
-        MenuItem::os_submenu("Services", SystemMenuType::Services),
+        MenuItem::os_submenu("服务", SystemMenuType::Services),
         MenuItem::separator(),
-        MenuItem::action("Quit MyXterm", Quit),
+        MenuItem::action("退出 MyXterm", Quit),
     ])];
     for name in palette::MENUS {
-        if name == "Help" {
+        if name == "帮助" {
             continue; // About is in the app menu on macOS
         }
         let items: Vec<MenuItem> = cmds
@@ -357,10 +357,10 @@ fn menus(cx: &mut App) {
 /// and on ⌘⇧←/→ only, because Edit is at its 12-row cap; the Window menu is where macOS apps keep tab commands).
 fn window_menu() -> Vec<MenuItem> {
     vec![
-        MenuItem::action("Minimize", Minimize),
+        MenuItem::action("最小化", Minimize),
         MenuItem::separator(),
-        MenuItem::action("Move Tab Left", MoveTabLeft),
-        MenuItem::action("Move Tab Right", MoveTabRight),
+        MenuItem::action("标签页向左移动", MoveTabLeft),
+        MenuItem::action("标签页向右移动", MoveTabRight),
     ]
 }
 
@@ -533,7 +533,7 @@ fn main() {
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
-                    title: Some("MyXterm".into()),
+                    title: Some("MyXterm 中文版".into()),
                     // macOS: content under a transparent title bar, traffic lights in the command bar row. Windows
                     // and Linux keep the OS title bar (DES-006 B1: a hidden one has no caption buttons and no
                     // drag region unless the app draws them).

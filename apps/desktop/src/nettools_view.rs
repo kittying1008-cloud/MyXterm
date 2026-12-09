@@ -35,9 +35,9 @@ enum Tool {
 
 const TOOLS: [(Tool, &str, &str); 5] = [
     (Tool::Ping, "Ping", "clock"),
-    (Tool::Ports, "Port check", "plug"),
+    (Tool::Ports, "端口检查", "plug"),
     (Tool::Dns, "DNS", "globe"),
-    (Tool::Trace, "Traceroute", "link"),
+    (Tool::Trace, "路由追踪", "link"),
     (Tool::Wol, "Wake-on-LAN", "bolt"),
 ];
 
@@ -214,7 +214,7 @@ impl NettoolsView {
                     },
                     notify,
                 ),
-                _ => Err("Count: enter a number from 1 to 100.".into()),
+                _ => Err("次数：请输入 1 至 100 的数字。".into()),
             },
             Tool::Ports => nt::port_check(
                 &target,
@@ -380,7 +380,7 @@ impl NettoolsView {
             .flex_col()
             .gap_2();
         if self.tool != Tool::Wol {
-            d = d.child(row("Target", self.target.clone().into_any_element()));
+            d = d.child(row("目标", self.target.clone().into_any_element()));
             if let Some(host) = self.suggestion.clone() {
                 let h = host.clone();
                 d = d.child(row(
@@ -409,7 +409,7 @@ impl NettoolsView {
         match self.tool {
             Tool::Ping => {
                 d = d.child(row(
-                    "Count",
+                    "次数",
                     div()
                         .flex()
                         .items_center()
@@ -423,7 +423,7 @@ impl NettoolsView {
             }
             Tool::Ports => {
                 d = d
-                    .child(row("Ports", self.ports.clone().into_any_element()))
+                    .child(row("端口", self.ports.clone().into_any_element()))
                     .child(row(
                         "",
                         caption("Up to 64 ports, 16 at a time, 3 s each. A reachability check with a full TCP connect, not a port scanner: no SYN scans, no host ranges.")
@@ -467,7 +467,7 @@ impl NettoolsView {
                                         .border_color(c(if on { color::ACCENT } else { color::CONTROL_BORDER }))
                                         .when(on, |d| d.bg(c(color::ACCENT)).child(icon("check", 12.0, color::ON_FILL))),
                                 )
-                                .child("Resolve hop names (slower)"),
+                                .child("解析路由节点名称（较慢）"),
                         )
                         .child(caption("Up to 30 hops, 3 probes per hop, 2 s wait, using this computer's traceroute."))
                         .into_any_element(),
@@ -475,8 +475,8 @@ impl NettoolsView {
             }
             Tool::Wol => {
                 d = d
-                    .child(row("MAC address", self.mac.clone().into_any_element()))
-                    .child(row("Broadcast", self.broadcast.clone().into_any_element()))
+                    .child(row("MAC 地址", self.mac.clone().into_any_element()))
+                    .child(row("广播地址", self.broadcast.clone().into_any_element()))
                     .child(row(
                         "",
                         caption("Sends 3 magic packets to UDP port 9. Reaches the local network (or a directed broadcast such as 192.0.2.255 that your router forwards).")
@@ -517,9 +517,9 @@ impl NettoolsView {
                         "nt-copy",
                         if self.copied { "check" } else { "copy" },
                         if self.copied {
-                            "Copied"
+                            "已复制"
                         } else {
-                            "Copy results"
+                            "复制结果"
                         },
                         false,
                     )
@@ -533,16 +533,16 @@ impl NettoolsView {
                     }),
                 )
                 .child(if running {
-                    Workspace::button("nt-stop", "close", "Stop", false)
+                    Workspace::button("nt-stop", "close", "停止", false)
                         .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
                 } else {
                     Workspace::button(
                         "nt-run",
                         "chevron-right",
                         if self.tool == Tool::Wol {
-                            "Send"
+                            "发送"
                         } else {
-                            "Run"
+                            "运行"
                         },
                         true,
                     )
@@ -564,7 +564,7 @@ impl NettoolsView {
                 .gap_2()
                 .text_color(c(color::TEXT_TERTIARY))
                 .child(icon(TOOLS[self.tool.index()].2, 28.0, color::TEXT_TERTIARY))
-                .child("Results appear here. Nothing runs until you press Run.")
+                .child("结果将显示在此处，点击“运行”后才会开始。")
                 .into_any_element();
         }
         let (label_color, label) = (status_color(&status), status_label(&status));
@@ -767,12 +767,12 @@ impl NettoolsView {
 
 fn status_label(s: &Status) -> String {
     match s {
-        Status::Idle => "Ready".into(),
-        Status::Running => "Running\u{2026}".into(),
-        Status::Done => "Done".into(),
-        Status::Stopped => "Stopped".into(),
+        Status::Idle => "就绪".into(),
+        Status::Running => "正在运行…".into(),
+        Status::Done => "完成".into(),
+        Status::Stopped => "已停止".into(),
         Status::TimedOut => "Timed out (the run's time limit was reached)".into(),
-        Status::Failed(m) => format!("Error: {m}"),
+        Status::Failed(m) => format!("错误：{m}"),
     }
 }
 
@@ -877,14 +877,14 @@ impl Render for NettoolsView {
                         .text_size(px(20.0))
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(color::TEXT))
-                        .child("Network tools"),
+                        .child("网络工具"),
                 )
                 .child(
                     div()
                         .text_size(px(size::UI_SECONDARY))
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(format!(
-                            "Run from {}. Nothing is sent until you press Run.",
+                            "从 {} 运行。点击“运行”后才会发送请求。",
                             crate::platform::local_label()
                         )),
                 ),

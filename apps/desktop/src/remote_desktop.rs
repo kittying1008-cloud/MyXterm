@@ -181,7 +181,7 @@ pub fn target(e: &Entry) -> Result<Target, String> {
         Some(u) => return Err(format!("invalid user name `{}`", u.escape_debug())),
     };
     if e.port == Some(0) {
-        return Err("port must be 1–65535".into());
+        return Err("端口必须为 1–65535".into());
     }
     if let Some(v) = e.desktop.tunnel_via.as_deref()
         && (v.trim().is_empty() || v.chars().any(char::is_control))
@@ -485,7 +485,7 @@ fn rdp_file_stem(name: &str) -> String {
         .trim_start_matches(['.', '-', ' '])
         .trim_end_matches(['.', ' ']);
     if stem.is_empty() {
-        "Remote desktop".into()
+        "远程桌面".into()
     } else {
         stem.into()
     }
@@ -1557,7 +1557,7 @@ mod tests {
         assert_eq!(rdp_file_stem("win-lab"), "win-lab");
         assert_eq!(rdp_file_stem("DC-East/Firewalls"), "DC-East-Firewalls");
         assert_eq!(rdp_file_stem("../../etc/passwd"), "etc-passwd");
-        assert_eq!(rdp_file_stem("..."), "Remote desktop");
+        assert_eq!(rdp_file_stem("..."), "远程桌面");
         assert_eq!(rdp_file_stem("a:b*c?\"<>|\u{7}"), "a-b-c------");
         assert_eq!(rdp_file_stem("Сервер 1"), "Сервер 1");
         assert!(rdp_file_stem(&"x".repeat(300)).chars().count() <= 64);

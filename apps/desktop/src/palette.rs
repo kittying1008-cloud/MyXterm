@@ -18,7 +18,7 @@ pub struct Cmd {
 }
 
 /// The in-window menus (Windows/Linux) and the native macOS menus, in menu-bar order (DES-006).
-pub const MENUS: [&str; 6] = ["Session", "Edit", "View", "Pane", "Tools", "Help"];
+pub const MENUS: [&str; 6] = ["会话", "编辑", "视图", "窗格", "工具", "帮助"];
 
 /// Every app command, grouped by `section` (one of [`MENUS`]) in menu order. The command bar, the menus, the macOS
 /// menu bar and the palette are all built from this one list.
@@ -48,187 +48,180 @@ pub fn commands() -> Vec<Cmd> {
     vec![
         c!(
             "a-new",
-            "Session",
+            "会话",
             "plus",
-            "New session…",
+            "新建会话…",
             key("⌘N", "Ctrl+Shift+N"),
             NewSession
         ),
-        c!("a-connect", "Session", "bolt", "Connect…", "", QuickConnect),
+        c!("a-connect", "会话", "bolt", "连接…", "", QuickConnect),
         c!(
             "a-local",
-            "Session",
+            "会话",
             "terminal",
-            "New local terminal",
+            "新建本地终端",
             key("⌘T", "Ctrl+Shift+T"),
             NewTab
         ),
         c!(
             "a-hosts",
-            "Session",
+            "会话",
             "home",
-            "Go to Hosts",
+            "转到主机列表",
             key("⌘⇧H", "Ctrl+Shift+H"),
             ShowHosts
         ),
         c!(
             "a-edit",
-            "Session",
+            "会话",
             "gear",
-            "Edit selected session…",
+            "编辑所选会话…",
             key("⌘E", "Ctrl+Shift+E"),
             EditSession
         ),
         c!(
             "a-dup",
-            "Session",
+            "会话",
             "copy",
-            "Duplicate selected session",
+            "复制所选会话",
             "",
             DuplicateSession
         ),
         c!(
             "a-actions",
-            "Session",
+            "会话",
             "list",
-            "Session actions…",
+            "会话操作…",
             "⇧F10",
             SessionActions
         ),
         c!(
             "a-imp-moba",
-            "Session",
+            "会话",
             "import",
-            "Import from MobaXterm…",
+            "从 MobaXterm 导入…",
             "",
             ImportMobaXterm
         ),
         c!(
             "a-imp-putty",
-            "Session",
+            "会话",
             "import",
-            "Import from PuTTY…",
+            "从 PuTTY 导入…",
             "",
             ImportPutty
         ),
         c!(
             "a-imp-crt",
-            "Session",
+            "会话",
             "import",
-            "Import from SecureCRT…",
+            "从 SecureCRT 导入…",
             "",
             ImportSecureCrt
         ),
         c!(
             "a-reconnect",
-            "Session",
+            "会话",
             "refresh",
-            "Reconnect this tab",
+            "重新连接此标签页",
             "",
             ReconnectDropped
         ),
         c!(
             "a-close",
-            "Session",
+            "会话",
             "close",
-            "Close tab or pane",
+            "关闭标签页或窗格",
             key("⌘W", "Ctrl+Shift+W"),
             CloseTab
         ),
         c!(
             "a-copy",
-            "Edit",
+            "编辑",
             "copy",
-            "Copy",
+            "复制",
             key("⌘C", "Ctrl+Shift+C"),
             Copy
         ),
         c!(
             "a-paste",
-            "Edit",
+            "编辑",
             "file",
-            "Paste",
+            "粘贴",
             key("⌘V", "Ctrl+Shift+V"),
             Paste
         ),
         c!(
             "a-find",
-            "Edit",
+            "编辑",
             "search",
-            "Find in scrollback",
+            "搜索终端历史",
             key("⌘F", "Ctrl+Shift+F"),
             Find
         ),
         // TERM-014: save the output on demand, right above Clear scrollback (people save, then clear; R1 Q7).
         c!(
             "a-save-out",
-            "Edit",
+            "编辑",
             "download",
-            "Save output to file…",
+            "保存输出到文件…",
             "",
             SaveOutput
         ),
         c!(
             "a-save-html",
-            "Edit",
+            "编辑",
             "download",
-            "Save output as HTML…",
+            "将输出保存为 HTML…",
             "",
             SaveOutputHtml
         ),
         p!(
             "a-save-screen",
-            "Edit",
+            "编辑",
             "download",
-            "Save visible screen to file…",
+            "保存当前屏幕到文件…",
             "",
             SaveScreen
         ),
         c!(
             "a-prev-prompt",
-            "Edit",
+            "编辑",
             "arrow-up",
-            "Previous prompt",
+            "上一个命令提示符",
             key("⌘↑", "Ctrl+Shift+PgUp"),
             PrevPrompt
         ),
         c!(
             "a-next-prompt",
-            "Edit",
+            "编辑",
             "arrow-down",
-            "Next prompt",
+            "下一个命令提示符",
             key("⌘↓", "Ctrl+Shift+PgDn"),
             NextPrompt
         ),
         c!(
             "a-copy-output",
-            "Edit",
+            "编辑",
             "copy",
-            "Copy last command output",
+            "复制上一条命令的输出",
             "",
             CopyLastOutput
         ),
-        c!(
-            "a-links",
-            "Edit",
-            "link",
-            "Links on screen…",
-            "",
-            FocusLinks
-        ),
+        c!("a-links", "编辑", "link", "屏幕中的链接…", "", FocusLinks),
         c!(
             "a-clear",
-            "Edit",
+            "编辑",
             "refresh",
-            "Clear scrollback",
+            "清空终端历史",
             key("⌘⇧K", "Ctrl+Alt+K"),
             ClearScrollback
         ),
         c!(
             "a-palette",
-            "Edit",
+            "编辑",
             "search",
-            "Search or connect…",
+            "搜索或连接…",
             key("⌘K", "Ctrl+Shift+K"),
             OpenPalette
         ),
@@ -236,139 +229,125 @@ pub fn commands() -> Vec<Cmd> {
         // Palette only (Edit is at its 12-row cap): also in the tab menu and on their shortcuts.
         p!(
             "a-tab-left",
-            "Edit",
+            "编辑",
             "chevron-left",
-            "Move tab left",
+            "标签页向左移动",
             crate::tab_menu::MOVE_LEFT_SHORTCUT,
             MoveTabLeft
         ),
         p!(
             "a-tab-right",
-            "Edit",
+            "编辑",
             "chevron-right",
-            "Move tab right",
+            "标签页向右移动",
             crate::tab_menu::MOVE_RIGHT_SHORTCUT,
             MoveTabRight
         ),
         c!(
             "a-sidebar",
-            "View",
+            "视图",
             "sidebar",
-            "Sessions sidebar",
+            "会话侧栏",
             key("⌘B", "Ctrl+Shift+B"),
             ToggleSidebar
         ),
         c!(
             "a-files",
-            "View",
+            "视图",
             "panel-right",
-            "Files panel",
+            "文件面板",
             key("⌘⇧L", "Ctrl+Shift+L"),
             ToggleFiles
         ),
         c!(
             "a-files-auto",
-            "View",
+            "视图",
             "panel-right",
-            "Open Files automatically",
+            "自动打开文件面板",
             "",
             ToggleFilesAuto
         ),
         c!(
             "a-bar-pin",
-            "View",
+            "视图",
             "pin",
-            "Pin or unpin command bar",
+            "固定或取消固定命令栏",
             "",
             ToggleCommandBar
         ),
         c!(
             "a-bar-labels",
-            "View",
+            "视图",
             "list",
-            "Command bar labels",
+            "命令栏按钮文字",
             "",
             ToggleCommandBarLabels
         ),
         c!(
             "a-zoom-in",
-            "View",
+            "视图",
             "plus",
-            "Zoom in",
+            "放大",
             key("⌘=", "Ctrl+="),
             ZoomIn
         ),
         c!(
             "a-zoom-out",
-            "View",
+            "视图",
             "minus",
-            "Zoom out",
+            "缩小",
             key("⌘-", "Ctrl+-"),
             ZoomOut
         ),
         c!(
             "a-zoom-0",
-            "View",
+            "视图",
             "refresh",
-            "Actual size",
+            "实际大小",
             key("⌘0", "Ctrl+0"),
             ZoomReset
         ),
         c!(
             "a-theme-system",
-            "View",
+            "视图",
             "eye",
-            "Theme: follow system",
+            "主题：跟随系统",
             "",
             ThemeSystem
         ),
-        c!("a-theme-dark", "View", "eye", "Theme: dark", "", ThemeDark),
-        c!(
-            "a-theme-light",
-            "View",
-            "eye",
-            "Theme: light",
-            "",
-            ThemeLight
-        ),
+        c!("a-theme-dark", "视图", "eye", "主题：深色", "", ThemeDark),
+        c!("a-theme-light", "视图", "eye", "主题：浅色", "", ThemeLight),
         c!(
             "a-theme-hc",
-            "View",
+            "视图",
             "eye",
-            "Theme: high contrast",
+            "主题：高对比度",
             "",
             ThemeHighContrast
         ),
         c!(
             "a-split-r",
-            "Pane",
+            "窗格",
             "split-right",
-            "Split right",
+            "向右分屏",
             crate::tab_menu::SPLIT_RIGHT_SHORTCUT,
             SplitRight
         ),
         c!(
             "a-split-d",
-            "Pane",
+            "窗格",
             "split-down",
-            "Split down",
+            "向下分屏",
             crate::tab_menu::SPLIT_DOWN_SHORTCUT,
             SplitDown
         ),
-        c!(
-            "a-layout",
-            "Pane",
-            "grid",
-            "Change split layout",
-            "",
-            CycleLayout
-        ),
+        c!("a-layout", "窗格", "grid", "更改分屏布局", "", CycleLayout),
         // Palette only: the Pane menu is at its 12-row cap; double-click on a divider is the pointer route.
         p!(
             "a-size-eq",
-            "Pane",
+            "窗格",
             "columns",
-            "Equal pane sizes",
+            "平均分配窗格大小",
             "",
             EqualPaneSizes
         ),
@@ -376,227 +355,206 @@ pub fn commands() -> Vec<Cmd> {
         // chord for it (UI_SPEC §6 amendment, BUG-048), so these rows and dragging the divider are the routes there.
         p!(
             "a-size-l",
-            "Pane",
+            "窗格",
             "chevron-left",
-            "Move divider left",
+            "分隔线向左移动",
             key("⌃⌘←", ""),
             ResizePaneLeft
         ),
         p!(
             "a-size-r",
-            "Pane",
+            "窗格",
             "chevron-right",
-            "Move divider right",
+            "分隔线向右移动",
             key("⌃⌘→", ""),
             ResizePaneRight
         ),
         p!(
             "a-size-u",
-            "Pane",
+            "窗格",
             "chevron-up",
-            "Move divider up",
+            "分隔线向上移动",
             key("⌃⌘↑", ""),
             ResizePaneUp
         ),
         p!(
             "a-size-d",
-            "Pane",
+            "窗格",
             "chevron-down",
-            "Move divider down",
+            "分隔线向下移动",
             key("⌃⌘↓", ""),
             ResizePaneDown
         ),
         c!(
             "a-next",
-            "Pane",
+            "窗格",
             "chevron-right",
-            "Next pane",
+            "下一个窗格",
             key("⌘]", "Alt+]"),
             NextPane
         ),
         c!(
             "a-prev",
-            "Pane",
+            "窗格",
             "chevron-left",
-            "Previous pane",
+            "上一个窗格",
             key("⌘[", "Alt+["),
             PrevPane
         ),
         // TERM-014: per pane; the strip shows LOG while it runs.
         c!(
             "a-log",
-            "Pane",
+            "窗格",
             "file",
-            "Start or stop logging",
+            "开始或停止记录日志",
             "",
             ToggleLogging
         ),
         c!(
             "a-next-tab",
-            "Pane",
+            "窗格",
             "chevron-right",
-            "Next tab",
+            "下一个标签页",
             key("⌘⇧]", "Ctrl+PageDown"),
             NextTab
         ),
         c!(
             "a-prev-tab",
-            "Pane",
+            "窗格",
             "chevron-left",
-            "Previous tab",
+            "上一个标签页",
             key("⌘⇧[", "Ctrl+PgUp"),
             PrevTab
         ),
         c!(
             "a-tabs",
-            "Pane",
+            "窗格",
             "list",
-            "Go to open tab…",
+            "转到已打开的标签页…",
             "",
             ShowOpenTabs
         ),
         c!(
             "a-notes",
-            "Pane",
+            "窗格",
             "close",
-            "Dismiss pane notes",
+            "关闭窗格提示",
             "",
             DismissPaneNotes
         ),
         c!(
             "a-rename-tab",
-            "Pane",
+            "窗格",
             "file",
-            "Rename tab…",
+            "重命名标签页…",
             crate::tab_menu::RENAME_SHORTCUT,
             RenameTab
         ),
         // TAB_MENU_R1: the active tab's context menu from the keyboard (inside a terminal Shift+F10 is the shell's).
         c!(
             "a-tab-actions",
-            "Pane",
+            "窗格",
             "list",
-            "Tab actions…",
+            "标签页操作…",
             "",
             TabActions
         ),
-        c!(
-            "a-creds",
-            "Tools",
-            "key",
-            "Credentials",
-            "",
-            OpenCredentials
-        ),
+        c!("a-creds", "工具", "key", "凭据", "", OpenCredentials),
         c!(
             "a-keys",
-            "Tools",
+            "工具",
             "lock",
-            "SSH keys and known hosts",
+            "SSH 密钥与已知主机",
             "",
             OpenSshKeys
         ),
-        c!("a-tunnels", "Tools", "link", "Tunnels", "", OpenTunnels),
-        c!(
-            "a-nettools",
-            "Tools",
-            "globe",
-            "Network tools",
-            "",
-            OpenNetTools
-        ),
+        c!("a-tunnels", "工具", "link", "隧道", "", OpenTunnels),
+        c!("a-nettools", "工具", "globe", "网络工具", "", OpenNetTools),
         // AUTO-002: opens the tab with the sidebar selection; nothing runs from here.
         c!(
             "a-run-on",
-            "Tools",
+            "工具",
             "server",
-            "Run command on hosts…",
+            "在多台主机上运行命令…",
             "",
             RunOnHosts
         ),
         c!(
             "a-multi",
-            "Tools",
+            "工具",
             "multi-input",
-            "Multi-input",
+            "同步输入",
             key("⌘⌥I", "Ctrl+Shift+I"),
             ToggleMultiInput
         ),
         c!(
             "a-xquartz",
-            "Tools",
+            "工具",
             "monitor",
-            "Start XQuartz (X11)",
+            "启动 XQuartz（X11）",
             "",
             StartXQuartz
         ),
         c!(
             "a-settings",
-            "Tools",
+            "工具",
             "gear",
-            "Settings…",
+            "设置…",
             key("⌘,", "Ctrl+Shift+,"),
             OpenSettings
         ),
         // WS-001 (WORKSPACES_R1 Q8): Tools has room; the rest is palette only.
         c!(
             "a-save-ws",
-            "Tools",
+            "工具",
             "download",
-            "Save workspace…",
+            "保存工作区…",
             "",
             SaveWorkspace
         ),
         c!(
             "a-workspaces",
-            "Tools",
+            "工具",
             "grid",
-            "Workspaces…",
+            "工作区…",
             "",
             OpenWorkspaces
         ),
         p!(
             "a-save-template",
-            "Tools",
+            "工具",
             "copy",
-            "Save tabs as template…",
+            "将标签页保存为模板…",
             "",
             SaveTemplate
         ),
         p!(
             "a-connect-cold",
-            "Tools",
+            "工具",
             "plug",
-            "Connect all eligible tabs",
+            "连接所有符合条件的标签页",
             "",
             ConnectColdTabs
         ),
         // SFTP-005: the Session menu is at its 12-row cap, so this lives in Tools (and the palette, the dock header).
         c!(
             "a-commander",
-            "Tools",
+            "工具",
             "columns",
-            "Open in Commander",
+            "在双栏文件管理器中打开",
             "",
             OpenCommander
         ),
-        c!(
-            "a-updates",
-            "Help",
-            "arrow-down",
-            "Updates…",
-            "",
-            OpenUpdates
-        ),
+        c!("a-updates", "帮助", "arrow-down", "更新…", "", OpenUpdates),
         c!(
             "a-check-updates",
-            "Help",
+            "帮助",
             "refresh",
-            "Check for updates",
+            "检查更新",
             "",
             CheckForUpdates
         ),
-        c!("a-about", "Help", "info", "About MyXterm", "", OpenAbout),
+        c!("a-about", "帮助", "info", "关于 MyXterm", "", OpenAbout),
     ]
 }
 
@@ -633,11 +591,11 @@ impl Item {
     /// The group caption the palette draws where the kind of row changes.
     pub fn group(&self, empty_query: bool) -> Option<&'static str> {
         match self {
-            Item::Tab(_) => Some("Open tabs"),
-            Item::Host(_) if empty_query => Some("Recent hosts"),
-            Item::Host(_) => Some("Hosts"),
-            Item::Command(_) => Some("Commands"),
-            Item::Workspace(_) | Item::Template(_) => Some("Workspaces"),
+            Item::Tab(_) => Some("已打开的标签页"),
+            Item::Host(_) if empty_query => Some("最近主机"),
+            Item::Host(_) => Some("主机"),
+            Item::Command(_) => Some("命令"),
+            Item::Workspace(_) | Item::Template(_) => Some("工作区"),
             Item::Connect(_) => None,
         }
     }
@@ -1287,7 +1245,7 @@ mod tests {
         let (got, _) = items("conn", &src);
         let got = ids(&got, &cmds);
         assert!(!got.iter().any(|i| i == "a-connect" || i == "a-palette"));
-        let (got, _) = items("import putty", &src);
+        let (got, _) = items("导入 putty", &src);
         assert_eq!(
             ids(&got, &cmds).first().map(String::as_str),
             Some("a-imp-putty")
@@ -1415,14 +1373,14 @@ mod tests {
         let cmds = commands();
         let get = |id: &str| cmds.iter().find(|c| c.id == id).expect(id);
         for id in ["a-save-out", "a-save-html", "a-save-screen"] {
-            assert_eq!(get(id).section, "Edit", "{id}");
+            assert_eq!(get(id).section, "编辑", "{id}");
         }
         assert!(get("a-save-out").menu && get("a-save-html").menu);
         assert!(!get("a-save-screen").menu, "palette only");
         let pos = |id: &str| cmds.iter().position(|c| c.id == id).expect(id);
         assert!(pos("a-save-out") < pos("a-clear"));
-        assert!(fuzzy_score("save", get("a-save-screen").label).is_some());
-        assert!(fuzzy_score("screen", get("a-save-screen").label).is_some());
+        assert!(fuzzy_score("保存", get("a-save-screen").label).is_some());
+        assert!(fuzzy_score("屏幕", get("a-save-screen").label).is_some());
         assert!(fuzzy_score("html", get("a-save-html").label).is_some());
         // Every palette-only command is still reachable: it builds its action like any other.
         for c in cmds.iter().filter(|c| !c.menu) {
@@ -1435,9 +1393,9 @@ mod tests {
     fn logging_is_a_pane_command() {
         let cmds = commands();
         let log = cmds.iter().find(|c| c.id == "a-log").expect("a-log");
-        assert_eq!(log.section, "Pane");
-        assert!(fuzzy_score("log", log.label).is_some());
-        assert!(fuzzy_score("stop logging", log.label).is_some());
+        assert_eq!(log.section, "窗格");
+        assert!(fuzzy_score("日志", log.label).is_some());
+        assert!(fuzzy_score("停止 记录", log.label).is_some());
     }
 
     #[test]
@@ -1474,7 +1432,7 @@ mod tests {
         let c = commands();
         assert!(
             c.iter()
-                .any(|c| c.id == "a-edit" && c.label == "Edit selected session…")
+                .any(|c| c.id == "a-edit" && c.label == "编辑所选会话…")
         );
         assert!(c.iter().any(|c| c.id == "a-tab-actions"));
     }

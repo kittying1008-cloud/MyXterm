@@ -420,11 +420,11 @@ impl AuthPane {
         match &card.ask {
             Ask::Ssh(p) => match &p.kind {
                 PromptKind::Password => {
-                    fields.push(Field::Secret(cx.new(|cx| SecureInput::new("Password", cx))))
+                    fields.push(Field::Secret(cx.new(|cx| SecureInput::new("密码", cx))))
                 }
-                PromptKind::KeyPassphrase { .. } => fields.push(Field::Secret(
-                    cx.new(|cx| SecureInput::new("Passphrase", cx)),
-                )),
+                PromptKind::KeyPassphrase { .. } => {
+                    fields.push(Field::Secret(cx.new(|cx| SecureInput::new("密钥口令", cx))))
+                }
                 PromptKind::KeyboardInteractive { prompts, .. } => {
                     for q in prompts {
                         fields.push(if q.echo {
@@ -437,7 +437,7 @@ impl AuthPane {
                 PromptKind::HostKey { .. } => {}
             },
             Ask::SystemPassword { .. } => {
-                fields.push(Field::Secret(cx.new(|cx| SecureInput::new("Password", cx))))
+                fields.push(Field::Secret(cx.new(|cx| SecureInput::new("密码", cx))))
             }
             Ask::ConfirmRelease { .. } | Ask::ConfirmProxyRelease { .. } => {}
         }
@@ -753,7 +753,7 @@ fn hop_plate(hop: &HopLabel) -> gpui::Div {
         ("TARGET".to_string(), color::ACCENT)
     } else {
         (
-            format!("JUMP {}/{}", hop.index + 1, hop.count - 1),
+            format!("跳板 {}/{}", hop.index + 1, hop.count - 1),
             color::WARN,
         )
     };
@@ -794,7 +794,7 @@ fn step_text(hop: &HopLabel, step: &Step) -> String {
         format!("{}@{}", hop.user, hop.host)
     } else {
         format!(
-            "jump host {}@{} ({}/{})",
+            "跳板主机 {}@{}（{}/{}）",
             hop.user,
             hop.host,
             hop.index + 1,
@@ -802,14 +802,14 @@ fn step_text(hop: &HopLabel, step: &Step) -> String {
         )
     };
     match step {
-        Step::Connecting => format!("Connecting to {who}…"),
-        Step::KeyExchange => format!("Verifying the host key of {who}…"),
-        Step::Authenticating => format!("Signing in to {who}…"),
-        Step::AgentSigning { fingerprint } => format!(
-            "Waiting for the SSH agent to sign with {fingerprint} (touch or confirm your key if it asks)…"
-        ),
-        Step::Authenticated => format!("Signed in to {who}."),
-        Step::OpeningShell => "Opening a shell…".into(),
+        Step::Connecting => format!("正在连接到 {who}…"),
+        Step::KeyExchange => format!("正在验证 {who} 的主机密钥…"),
+        Step::Authenticating => format!("正在登录 {who}…"),
+        Step::AgentSigning { fingerprint } => {
+            format!("等待 SSH 代理使用 {fingerprint} 签名，如有提示请触摸密钥或确认…")
+        }
+        Step::Authenticated => format!("已登录 {who}。"),
+        Step::OpeningShell => "正在打开 Shell…".into(),
     }
 }
 
@@ -850,7 +850,7 @@ fn unverified_box(lines: Vec<String>) -> gpui::Div {
                 .text_size(px(size::TAG))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(c(color::TEXT_TERTIARY))
-                .child("FROM THE SERVER · NOT VERIFIED"),
+                .child("来自服务器 · 尚未验证"),
         )
         .children(lines.into_iter().filter(|l| !l.is_empty()).map(|l| {
             div()
@@ -950,70 +950,73 @@ impl AuthPane {
         match &a.card.ask {
             Ask::Ssh(p) => match &p.kind {
                 // No shortcut letters and no primary (default-looking) button: BUG-066, UI_SPEC §5.
-                PromptKind::HostKey { .. } => {
-                    row.child(btn("hk-save", "check", "Trust and save", false).on_click(
-                        Self::press(cx, |p, w, cx| p.finish(Reply::TrustAndSave, Some(w), cx)),
-                    ))
+                PromptKind::HostKey { .. } => row
                     .child(
-                        btn("hk-once", "check", "Trust once", false)
+                        btn("hk-save", "check", "信任并保存", false)
+                            .on_click(Self::press(cx, |p, w, cx| {
+                                p.finish(Reply::TrustAndSave, Some(w), cx)
+                            })),
+                    )
+                    .child(
+                        btn("hk-once", "check", "仅信任一次", false)
                             .on_click(Self::press(cx, |p, w, cx| {
                                 p.finish(Reply::Answer(Answer::AcceptHostKey), Some(w), cx)
                             })),
                     )
                     .child(
-                        btn("hk-cancel", "close", "Cancel", false)
+                        btn("hk-cancel", "close", "取消", false)
                             .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
-                    )
-                }
+                    ),
                 PromptKind::KeyPassphrase { .. } => row
                     .child(
-                        btn("pp-ok", "key", "Unlock key", true)
+                        btn("pp-ok", "key", "解锁密钥", true)
                             .on_click(Self::press(cx, |p, w, cx| p.submit(Some(w), cx))),
                     )
-                    .child(btn("pp-skip", "chevron-right", "Skip key", false).on_click(
-                        Self::press(cx, |p, w, cx| {
-                            p.finish(Reply::Answer(Answer::SkipKey), Some(w), cx)
-                        }),
-                    ))
                     .child(
-                        btn("pp-cancel", "close", "Cancel", false)
+                        btn("pp-skip", "chevron-right", "跳过此密钥", false)
+                            .on_click(Self::press(cx, |p, w, cx| {
+                                p.finish(Reply::Answer(Answer::SkipKey), Some(w), cx)
+                            })),
+                    )
+                    .child(
+                        btn("pp-cancel", "close", "取消", false)
                             .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
                     ),
                 _ => row
                     .child(
-                        btn("pw-ok", "lock", "Sign in", true)
+                        btn("pw-ok", "lock", "登录", true)
                             .on_click(Self::press(cx, |p, w, cx| p.submit(Some(w), cx))),
                     )
                     .child(
-                        btn("pw-cancel", "close", "Cancel", false)
+                        btn("pw-cancel", "close", "取消", false)
                             .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
                     ),
             },
             Ask::SystemPassword { .. } => row
                 .child(
-                    btn("pw-ok", "lock", "Sign in", true)
+                    btn("pw-ok", "lock", "登录", true)
                         .on_click(Self::press(cx, |p, w, cx| p.submit(Some(w), cx))),
                 )
                 .child(
-                    btn("pw-terminal", "terminal", "Type in terminal", false)
+                    btn("pw-terminal", "terminal", "在终端中输入", false)
                         .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
                 ),
             Ask::ConfirmRelease { .. } => row
                 .child(
-                    btn("cr-send", "key", "Send stored password", true)
+                    btn("cr-send", "key", "发送已保存的密码", true)
                         .on_click(Self::press(cx, |p, w, cx| p.submit(Some(w), cx))),
                 )
                 .child(
-                    btn("cr-type", "close", "Type it instead", false)
+                    btn("cr-type", "close", "改为手动输入", false)
                         .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
                 ),
             Ask::ConfirmProxyRelease { .. } => row
                 .child(
-                    btn("cpr-send", "key", "Send to the proxy", true)
+                    btn("cpr-send", "key", "发送给代理", true)
                         .on_click(Self::press(cx, |p, w, cx| p.submit(Some(w), cx))),
                 )
                 .child(
-                    btn("cpr-cancel", "close", "Cancel", false)
+                    btn("cpr-cancel", "close", "取消", false)
                         .on_click(Self::press(cx, |p, w, cx| p.cancel(Some(w), cx))),
                 ),
         }
@@ -1046,39 +1049,39 @@ impl AuthPane {
                     algorithm,
                     fingerprint,
                 } => frame(prod)
-                    .child(header("server", "New host key".into(), Some(&p.hop), prod))
+                    .child(header("server", "新的主机密钥".into(), Some(&p.hop), prod))
                     .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
                         "First connection to {}:{} from this computer: its identity can't be checked yet. Compare the fingerprint with one from the host's owner before trusting it.",
                         p.hop.host, p.hop.port
                     )))
-                    .child(kv("Key type", algorithm.clone(), color::TEXT))
-                    .child(kv("Fingerprint", fingerprint.clone(), color::TEXT))
+                    .child(kv("密钥类型", algorithm.clone(), color::TEXT))
+                    .child(kv("指纹", fingerprint.clone(), color::TEXT))
                     .child(self.buttons(cx))
                     .child(hint(format!(
                         "{}No default: click a button, or Tab to one and press Enter. Trust and save adds the key to known_hosts; Trust once is for this connection only · Esc: cancel",
-                        if prod { "PROD. " } else { "" }
+                        if prod { "生产环境。" } else { "" }
                     ))),
                 PromptKind::Password => frame(prod)
-                    .child(header("lock", "Password".into(), Some(&p.hop), prod))
+                    .child(header("lock", "密码".into(), Some(&p.hop), prod))
                     .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
-                        "Password for {}@{}{}.",
+                        "{}@{}{} 的密码。",
                         p.hop.user,
                         p.hop.host,
-                        if p.hop.is_target() { "" } else { " (a jump host, not the target)" }
+                        if p.hop.is_target() { "" } else { " （跳板主机，并非目标主机）" }
                     )))
                     .when_some(note, |d, n| d.child(note_line(&n)))
                     .when_some(field_el(&mut fields), |d, f| d.child(f))
                     .children(self.remember_row(cx))
                     .child(self.buttons(cx))
                     .child(hint(if self.remember_offered() {
-                        "Enter: sign in · Tab: the checkbox, Space ticks it · Esc: cancel this connection".into()
+                        "Enter：登录 · Tab：选择复选框，空格勾选 · Esc：取消此连接".into()
                     } else {
-                        "Enter: sign in · Esc: cancel this connection".into()
+                        "Enter：登录 · Esc：取消此连接".into()
                     })),
                 PromptKind::KeyPassphrase { path, fingerprint } => frame(prod)
-                    .child(header("key", "Key passphrase".into(), Some(&p.hop), prod))
+                    .child(header("key", "私钥口令".into(), Some(&p.hop), prod))
                     .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
-                        "Unlock {}{} to sign in. The passphrase never leaves this computer.",
+                        "解锁 {}{} 以登录，私钥口令仅在本机使用。",
                         path.display(),
                         fingerprint
                             .as_ref()
@@ -1089,7 +1092,7 @@ impl AuthPane {
                     .when_some(field_el(&mut fields), |d, f| d.child(f))
                     .child(self.buttons(cx))
                     .child(hint(
-                        "Enter: unlock (on an empty field: skip this key) · Esc: cancel".into(),
+                        "Enter：解锁（输入为空时跳过此密钥）· Esc：取消".into(),
                     )),
                 PromptKind::KeyboardInteractive {
                     name,
@@ -1097,11 +1100,10 @@ impl AuthPane {
                     prompts,
                 } => {
                     let mut d = frame(prod)
-                        .child(header("lock", "Sign-in question".into(), Some(&p.hop), prod))
+                        .child(header("lock", "登录验证问题".into(), Some(&p.hop), prod))
                         .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
-                            "The server asks {} question{} (keyboard-interactive). The text below is the server's own; check it before answering.",
-                            prompts.len(),
-                            if prompts.len() == 1 { "" } else { "s" }
+                            "服务器提出 {} 个验证问题（交互式认证）。以下文字由服务器提供，请核对后回答。",
+                            prompts.len()
                         )))
                         .when_some(note, |d, n| d.child(note_line(&n)))
                         .child(unverified_box(vec![
@@ -1135,7 +1137,7 @@ impl AuthPane {
                                                 div()
                                                     .text_size(px(size::TAG))
                                                     .text_color(c(color::WARN))
-                                                    .child("shown while typing (server's choice)"),
+                                                    .child("输入时显示内容（由服务器决定）"),
                                             )
                                         }),
                                 )
@@ -1145,14 +1147,14 @@ impl AuthPane {
                     d.children(self.remember_row(cx))
                         .child(self.buttons(cx))
                         .child(hint(
-                            "Enter: send · Tab: next field · Esc: cancel this connection".into(),
+                            "Enter：发送 · Tab：下一个输入框 · Esc：取消此连接".into(),
                         ))
                 }
             },
             Ask::SystemPassword { hop } => frame(prod)
-                .child(header("lock", "Password".into(), Some(hop), prod))
+                .child(header("lock", "密码".into(), Some(hop), prod))
                 .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
-                    "Password for {}@{} (system OpenSSH asks for it).",
+                    "{}@{} 的密码（由系统 OpenSSH 请求）。",
                     hop.user, hop.host
                 )))
                 .when_some(note, |d, n| d.child(note_line(&n)))
@@ -1160,12 +1162,12 @@ impl AuthPane {
                 .children(self.remember_row(cx))
                 .child(self.buttons(cx))
                 .child(hint(if self.remember_offered() {
-                    "Enter: sign in · Tab: the checkbox, Space ticks it · Esc: type it in the terminal instead".into()
+                    "Enter：登录 · Tab：选择复选框，空格勾选 · Esc：改在终端输入".into()
                 } else {
-                    "Enter: sign in · Esc: type it in the terminal instead".into()
+                    "Enter：登录 · Esc：改在终端输入".into()
                 })),
             Ask::ConfirmRelease { hop, credential } => frame(prod)
-                .child(header("key", "Send stored password?".into(), Some(hop), prod))
+                .child(header("key", "发送已保存的密码？".into(), Some(hop), prod))
                 .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
                     "\"{credential}\" asks for confirmation before each use. Send it to {}@{}:{}?",
                     hop.user, hop.host, hop.port
@@ -1173,7 +1175,7 @@ impl AuthPane {
                 .when_some(note, |d, n| d.child(note_line(&n)))
                 .child(self.buttons(cx))
                 .child(hint(
-                    "No default: click Send, or Tab to it and press Enter · Esc: type the password instead"
+                    "没有默认操作，请点击“发送”或按 Tab 选择后按 Enter · Esc：改为输入密码"
                         .into(),
                 )),
             Ask::ConfirmProxyRelease {
@@ -1181,18 +1183,18 @@ impl AuthPane {
                 user,
                 credential,
             } => frame(prod)
-                .child(header("key", "Sign in to the proxy?".into(), None, prod))
+                .child(header("key", "登录代理？".into(), None, prod))
                 .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
                     "\"{credential}\" asks for confirmation before each use. Send it as {user} to the {proxy} proxy?"
                 )))
                 .child(
                     div()
                         .text_color(c(color::WARN))
-                        .child("Proxy sign-in is not encrypted: anyone on the path to the proxy can read it."),
+                        .child("代理登录未经加密，通往代理的网络路径上的第三方可能读取登录信息。"),
                 )
                 .child(self.buttons(cx))
                 .child(hint(
-                    "No default: click Send, or Tab to it and press Enter · Esc: cancel this connection"
+                    "没有默认操作，请点击“发送”或按 Tab 选择后按 Enter · Esc：取消此连接"
                         .into(),
                 )),
         };
@@ -1211,27 +1213,39 @@ impl AuthPane {
                 got,
                 line,
             } => (
-                "Host key changed: not connecting",
-                "This host's key changed. This can mean an attack. Verify with the host owner.".into(),
+                "主机密钥已改变，拒绝连接",
+                "此主机的密钥已改变，可能存在攻击，请与主机管理员核实。".into(),
                 vec![
-                    kv("Expected", format!("{expected}  (known_hosts line {line})"), color::TEXT),
-                    kv("Presented", got.clone(), color::ERROR),
+                    kv(
+                        "预期密钥",
+                        format!("{expected}  （known_hosts 第 {line} 行）"),
+                        color::TEXT,
+                    ),
+                    kv("当前提供的密钥", got.clone(), color::ERROR),
                 ],
             ),
             HardStop::Revoked { fingerprint } => (
-                "Host key revoked: not connecting",
-                "known_hosts marks the key this host presented as @revoked. This can mean an attack. Verify with the host owner.".into(),
-                vec![kv("Presented", fingerprint.clone(), color::ERROR)],
+                "主机密钥已撤销，拒绝连接",
+                "known_hosts 将此主机提供的密钥标记为 @revoked，可能存在攻击，请与主机管理员核实。"
+                    .into(),
+                vec![kv("当前提供的密钥", fingerprint.clone(), color::ERROR)],
             ),
             HardStop::Unverifiable { got, line, reason } => (
-                "Host key can't be checked: not connecting",
-                format!("known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."),
-                vec![kv("Presented", got.clone(), color::ERROR)],
+                "无法检查主机密钥，拒绝连接",
+                format!(
+                    "known_hosts line {line} pins this host but can't be read ({reason}), so the presented key can't be compared with it. Verify with the host owner."
+                ),
+                vec![kv("当前提供的密钥", got.clone(), color::ERROR)],
             ),
-            HardStop::Unsupported { fingerprint, reason } => (
-                "Host key can't be verified: not connecting",
-                format!("{reason}. The built-in engine can't validate this host's key yet; the system ssh may."),
-                vec![kv("Presented", fingerprint.clone(), color::ERROR)],
+            HardStop::Unsupported {
+                fingerprint,
+                reason,
+            } => (
+                "无法验证主机密钥，拒绝连接",
+                format!(
+                    "{reason}. The built-in engine can't validate this host's key yet; the system ssh may."
+                ),
+                vec![kv("当前提供的密钥", fingerprint.clone(), color::ERROR)],
             ),
         };
         Some(
@@ -1243,18 +1257,18 @@ impl AuthPane {
                 .child(
                     div()
                         .text_color(c(color::TEXT_SECONDARY))
-                        .child("Nothing was sent to this host: no password, no key signature."),
+                        .child("未向此主机发送密码或密钥签名。"),
                 )
                 .child(
                     div().flex().justify_end().pt_1().child(
-                        Workspace::button("hk-disconnect", "disconnected", "Disconnect", true)
+                        Workspace::button("hk-disconnect", "disconnected", "断开连接", true)
                             .h(px(26.0))
                             .on_click(
                                 cx.listener(|_, _, _, cx| cx.emit(AuthEvent::CloseRequested)),
                             ),
                     ),
                 )
-                .child(hint("Enter: disconnect and close this tab".into())),
+                .child(hint("Enter：断开连接并关闭此标签页".into())),
         )
     }
 
@@ -1293,7 +1307,7 @@ impl AuthPane {
                 .border_color(c(color::WARN))
                 .child(header(
                     "status-error",
-                    format!("Couldn't connect ({category})"),
+                    format!("无法连接（{category}）"),
                     None,
                     self.prod,
                 ))
@@ -1303,7 +1317,7 @@ impl AuthPane {
                         .text_color(c(color::TEXT_SECONDARY))
                         .child(message.clone()),
                 )
-                .child(hint("Enter: close this tab".into())),
+                .child(hint("Enter：关闭此标签页".into())),
         )
     }
 
@@ -1348,7 +1362,7 @@ impl AuthPane {
                     Some(n) => format!(
                         "It is {n}: all of them sign in with the new password. If the sign-in fails, nothing is changed."
                     ),
-                    None => "If the sign-in fails, nothing is changed.".to_string(),
+                    None => "登录失败时不会进行任何更改。".to_string(),
                 }),
             ),
         };
@@ -1417,14 +1431,18 @@ impl AuthPane {
                         .when(on, |d| {
                             d.child(hint(match &after {
                                 Some(t) => t.clone(),
-                                None if prod => "PROD: the password is kept for this host only and never sent to another one.".into(),
-                                None => "Kept for this host only, never in the sessions file. If the sign-in fails, nothing is stored.".into(),
+                                None if prod => {
+                                    "生产环境：密码仅为此主机保存，不会发送给其他主机。".into()
+                                }
+                                None => {
+                                    "仅为此主机保存，不写入会话文件。登录失败时不保存任何内容。"
+                                        .into()
+                                }
                             }))
                         })
                         .when(!on && after.is_some(), |d| {
                             d.child(hint(
-                                "Unticked: the typed password is used for this sign-in only; the saved one stays as it is."
-                                    .into(),
+                                "不勾选时，输入的密码仅用于本次登录，已保存的密码保持原样。".into(),
                             ))
                         })
                         .into_any_element(),
@@ -1438,12 +1456,10 @@ impl AuthPane {
 fn paused_text(ask: &Ask) -> &'static str {
     match ask {
         Ask::Ssh(p) if matches!(p.kind, PromptKind::HostKey { .. }) => {
-            "Typing was paused while this host key is unconfirmed: nothing typed was sent."
+            "主机密钥尚未确认，输入已暂停，未发送任何键入内容。"
         }
-        _ if decides_trust(ask) => {
-            "Typing was paused while this question is open: nothing typed was sent."
-        }
-        _ => "Typing was paused for a moment when this card appeared: nothing typed was sent.",
+        _ if decides_trust(ask) => "验证问题等待回答，输入已暂停，未发送任何键入内容。",
+        _ => "提示卡片出现时已短暂暂停输入，未发送任何键入内容。",
     }
 }
 

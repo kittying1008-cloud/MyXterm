@@ -27,9 +27,9 @@ pub(crate) struct SettingDef {
 pub(crate) const SETTINGS: [SettingDef; 31] = [
     SettingDef {
         id: "theme",
-        section: "Appearance",
-        label: "Theme",
-        help: "Follow the system, or always dark, light or high contrast.",
+        section: "外观",
+        label: "主题",
+        help: "跟随系统外观，或始终使用深色、浅色或高对比度主题。",
         synonyms: &[
             "color",
             "colour",
@@ -44,42 +44,42 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "command_bar_pinned",
-        section: "Appearance",
-        label: "Pin the command bar",
-        help: "Unpinned, it takes no space; ☰ in the tab bar shows it.",
+        section: "外观",
+        label: "固定命令栏",
+        help: "取消固定后不占空间，可通过标签栏中的 ☰ 按钮展开。",
         synonyms: &["toolbar", "ribbon", "menu bar", "hide", "buttons"],
         needs: Needs::Now,
     },
     SettingDef {
         id: "command_bar_labels",
-        section: "Appearance",
-        label: "Labels on command bar buttons",
-        help: "Words beside the icons. Narrow windows drop them by themselves.",
+        section: "外观",
+        label: "显示命令栏按钮文字",
+        help: "在图标旁显示文字，窗口较窄时自动隐藏。",
         synonyms: &["toolbar text", "icons only", "captions"],
         needs: Needs::Now,
     },
     SettingDef {
         id: "ui_font",
-        section: "Appearance",
-        label: "Interface font",
-        help: "The system font of this computer.",
+        section: "外观",
+        label: "界面字体",
+        help: "使用本机的系统字体。",
         synonyms: &["font", "typeface", "text"],
         needs: Needs::Restart,
     },
     SettingDef {
         id: "terminal_font",
-        section: "Terminal",
-        label: "Terminal font",
-        help: "JetBrains Mono, bundled, ligatures off. Zoom with ⌘+ / ⌘− (Ctrl+Shift on Windows and Linux).",
+        section: "终端",
+        label: "终端字体",
+        help: "内置 JetBrains Mono 字体，不使用连字。使用 ⌘+ / ⌘− 缩放（Windows 和 Linux 使用 Ctrl+Shift）。",
         synonyms: &["font", "typeface", "mono", "size", "zoom"],
         needs: Needs::Now,
     },
     // TERM-014 session logging.
     SettingDef {
         id: "log_sessions",
-        section: "Logging",
-        label: "Log sessions",
-        help: "Write what every new terminal pane receives to a file. Pane → Start or stop logging works any time.",
+        section: "日志",
+        label: "记录会话日志",
+        help: "将新建终端窗格接收到的输出写入文件，也可随时通过“窗格 → 开始或停止记录日志”控制。",
         synonyms: &[
             "log",
             "record",
@@ -92,73 +92,73 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "log_folder",
-        section: "Logging",
-        label: "Log folder",
-        help: "A full path, or ~/ for your home folder. Empty: the MyXterm data folder.",
+        section: "日志",
+        label: "日志文件夹",
+        help: "输入绝对路径，或使用 ~/ 表示用户主目录。留空时使用 MyXterm 数据文件夹。",
         synonyms: &["log", "directory", "path", "location"],
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_template",
-        section: "Logging",
-        label: "Log file name",
-        help: "{folder} {session} {host} {user} {port} {date} {time} {year} {month} {day} {pid}; / makes sub-folders. Characters the OS can't use become _; names always end in .log or .txt. Each saved session can override this in its Logging tab.",
+        section: "日志",
+        label: "日志文件名",
+        help: "支持 {folder} {session} {host} {user} {port} {date} {time} {year} {month} {day} {pid}；/ 用于创建子目录。系统不支持的字符替换为 _，文件名以 .log 或 .txt 结尾。可在各会话的“日志”选项卡中单独设置。",
         synonyms: &["log", "template", "file name", "pattern", "naming"],
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_format",
-        section: "Logging",
-        label: "Log format",
-        help: "Plain: the text as shown, colours and control codes removed. Raw: every byte as received (replay with cat).",
+        section: "日志",
+        label: "日志格式",
+        help: "纯文本：保存显示的文字，移除颜色和控制码。原始数据：逐字节保存接收内容，可用 cat 回放。",
         synonyms: &["log", "plain", "raw", "ansi", "escape", "text"],
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_timestamps",
-        section: "Logging",
-        label: "Timestamp each line",
-        help: "ISO 8601 with milliseconds, local time or UTC. Plain logs only.",
+        section: "日志",
+        label: "为每行添加时间戳",
+        help: "使用带毫秒的 ISO 8601 格式，支持本地时间或 UTC，仅适用于纯文本日志。",
         synonyms: &["log", "time", "timestamp", "date", "utc", "iso"],
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_if_exists",
-        section: "Logging",
-        label: "If the log file exists",
-        help: "New file: a number is added (name-1.log). Append: continue your own private file, with a header line per connection; appended logs are never split by size.",
+        section: "日志",
+        label: "日志文件已存在时",
+        help: "新建文件：在文件名后追加数字（name-1.log）。追加：续写当前用户的私有文件，每次连接添加标题行；追加模式不按大小拆分日志。",
         synonyms: &["log", "append", "overwrite", "exists", "existing", "putty"],
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_header",
-        section: "Logging",
-        label: "Header and footer lines",
-        help: "Plain logs: a line with the session, host and start time, and one with the end time, in new and appended logs. On by default; always on when appending. The remote host can print look-alike lines, so a log is a record, not evidence.",
+        section: "日志",
+        label: "日志开始与结束标记",
+        help: "在纯文本日志中记录会话、主机、开始及结束时间。默认开启，追加模式始终开启。远程主机也可能输出类似内容，因此日志记录不构成身份凭证。",
         synonyms: &["log", "header", "footer", "banner", "start", "end"],
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_rotate",
-        section: "Logging",
-        label: "New file after",
-        help: "Rotation never splits a line: a file ends at the first line end after the size.",
+        section: "日志",
+        label: "达到指定大小后新建文件",
+        help: "轮转不会拆分一行：超过指定大小后，在下一个行尾结束当前文件。",
         synonyms: &["log", "rotate", "rotation", "size", "split", "limit"],
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "log_lock_input",
-        section: "Logging",
-        label: "Lock input if logging fails",
-        help: "When a log can't be written (disk full, folder removed), nothing you type reaches the session until you retry or stop logging.",
+        section: "日志",
+        label: "日志写入失败时锁定输入",
+        help: "日志无法写入（例如磁盘已满或文件夹被移除）时，暂停向会话发送输入，直到重试成功或停止记录日志。",
         synonyms: &["log", "lock", "audit", "compliance", "failure", "block"],
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "highlight_output",
-        section: "Terminal",
-        label: "Highlight output",
-        help: "Colours errors, warnings and state changes (a link going down or up), and dims timestamps. Only text the server left uncoloured; off in full-screen apps; copied text and logs are unchanged.",
+        section: "终端",
+        label: "高亮终端输出",
+        help: "高亮错误、警告及连接状态变化，并淡化时间戳。仅处理服务器未着色的文字；全屏程序中停用，复制的文字及日志保持原样。",
         synonyms: &[
             "syntax",
             "keywords",
@@ -172,9 +172,9 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "highlight_rich",
-        section: "Terminal",
-        label: "Rich colouring",
-        help: "Also colours IP and MAC addresses, interface names, URLs and words like ok or running, as MobaXterm does. Busier: every line of network output gets several colours.",
+        section: "终端",
+        label: "丰富着色",
+        help: "类似 MobaXterm，为 IP、MAC 地址、接口名、网址及 ok、running 等状态词着色；网络输出每行可能包含多种颜色。",
         synonyms: &[
             "rich",
             "mobaxterm",
@@ -189,9 +189,9 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     // TERM-124: PuTTY-style mouse clipboard, opt-in.
     SettingDef {
         id: "copy_on_select",
-        section: "Terminal",
-        label: "Copy on select",
-        help: "Text you select with the mouse in a terminal goes to the clipboard as soon as you release the button, as in PuTTY. It replaces what the clipboard held. Off: copy with ⌘C (Ctrl+Shift+C on Windows and Linux).",
+        section: "终端",
+        label: "选中即复制",
+        help: "类似 PuTTY，在终端中选中文字并松开鼠标后立即复制，会替换剪贴板内容。关闭时使用 ⌘C（Windows 和 Linux 使用 Ctrl+Shift+C）复制。",
         synonyms: &[
             "putty",
             "copy",
@@ -206,9 +206,9 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "mouse_paste",
-        section: "Terminal",
-        label: "Paste with the mouse",
-        help: "A right click, a middle click or either pastes the clipboard into the terminal, as in PuTTY. Several lines or hidden characters still wait for Enter. Never in PROD sessions: paste there with ⌘V (Ctrl+Shift+V on Windows and Linux).",
+        section: "终端",
+        label: "鼠标粘贴",
+        help: "类似 PuTTY，可使用右键、中键或两者向终端粘贴。多行或包含隐藏字符时仍需按 Enter 确认。生产会话中停用，请使用 ⌘V（Windows 和 Linux 使用 Ctrl+Shift+V）。",
         synonyms: &[
             "putty",
             "paste",
@@ -222,11 +222,11 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "option_as_meta",
-        section: "Terminal",
-        label: crate::platform::key("Option as Meta", "Alt as Meta"),
+        section: "终端",
+        label: crate::platform::key("将 Option 用作 Meta 键", "将 Alt 用作 Meta 键"),
         help: crate::platform::key(
-            "Option+key sends ESC and the key (Option+B: ESC b, word back in a shell), as the remote program expects, instead of the character the layout gives (∫). Choose one side to keep the other for characters like @ or €. Off by default.",
-            "Alt+key sends ESC and the key (Alt+B: ESC b, word back in a shell) instead of the character the input system gives. Off by default.",
+            "按 Option 加其他键时发送 ESC 和对应按键（例如 Option+B 发送 ESC b，在 Shell 中向前移动一个单词）。可只启用一侧，保留另一侧输入 @、€ 等字符。默认关闭。",
+            "按 Alt 加其他键时发送 ESC 和对应按键（例如 Alt+B 发送 ESC b，在 Shell 中向前移动一个单词）。默认关闭。",
         ),
         synonyms: &[
             "option", "alt", "meta", "escape", "esc", "emacs", "readline", "word", "modifier",
@@ -235,17 +235,17 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "files_auto_open",
-        section: "Files",
-        label: "Open Files automatically",
-        help: "When an SSH session's server offers SFTP, the Files panel connects and opens by itself.",
+        section: "文件",
+        label: "自动打开文件面板",
+        help: "SSH 服务器支持 SFTP 时，文件面板自动连接并展开。",
         synonyms: &["sftp", "browser", "file manager", "auto", "panel", "dock"],
         needs: Needs::Reconnect,
     },
     SettingDef {
         id: "environment_labels",
-        section: "Hosts",
-        label: "Environment labels",
-        help: "Your own environments beside PROD, STG and LAB: a name and a colour. Production-like ones get every PROD guard. Edited below.",
+        section: "主机",
+        label: "环境标签",
+        help: "除 PROD、STG 和 LAB 外，可自定义环境名称与颜色。标记为生产环境的标签会启用全部生产保护，可在下方编辑。",
         synonyms: &[
             "environment",
             "label",
@@ -263,17 +263,17 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "recent",
-        section: "Hosts",
-        label: "Recent hosts",
-        help: "The last sessions you opened, shown at the top of Hosts. Ids only, kept on this computer.",
+        section: "主机",
+        label: "最近主机",
+        help: "在主机列表顶部显示最近打开的会话，仅将会话标识保存在本机。",
         synonyms: &["history", "recent", "last used"],
         needs: Needs::Now,
     },
     SettingDef {
         id: "lock_arrangement",
-        section: "Hosts",
-        label: "Lock the session tree",
-        help: "No dragging, cut and paste, renaming or deleting in the Sessions sidebar. For shared consoles.",
+        section: "主机",
+        label: "锁定会话树",
+        help: "禁用会话侧栏中的拖动、剪切粘贴、重命名及删除操作，适合共享控制台。",
         synonyms: &[
             "arrangement",
             "drag",
@@ -286,8 +286,8 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "rdp_client",
-        section: "Remote desktop",
-        label: "RDP client",
+        section: "远程桌面",
+        label: "RDP 客户端",
         help: "Built-in: RDP sessions open in a MyXterm tab, with the identity strip and in-pane sign-in; no other app is needed. System app: they open in the RDP app of this computer (Windows App, Remote Desktop Connection, Remmina, FreeRDP). If the chosen one isn't available, the other opens and a note says so. A session's own \u{201c}Open in\u{201d} choice wins. A session that uses an SSH tunnel always opens in the system app. The built-in client has no drives or sound yet.",
         synonyms: &[
             "rdp",
@@ -303,8 +303,8 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "rdp_clipboard",
-        section: "Remote desktop",
-        label: "Clipboard in RDP tabs",
+        section: "远程桌面",
+        label: "RDP 标签页剪贴板",
         help: "Copy and paste text between this computer and the remote session. Your text goes to the remote only when it asks while you are working in that tab; text the remote copies reaches your clipboard only right after you used the tab (otherwise \u{201c}Copy remote text\u{201d} appears). PROD hosts get your text only when you paste, and multi-line text needs a second paste press. On macOS, \u{2318}C, \u{2318}X and \u{2318}V are sent as Ctrl. Files (not for PROD hosts): files the remote copies appear as \u{201c}Save N remote files\u{2026}\u{201d} and download only when you choose a folder, never replacing a file; your files go over with \u{201c}Send files\u{2026}\u{201d}, by dropping them on the desktop, or by pasting files copied in Finder or Explorer, and are taken off the remote clipboard when you leave the tab. Folders: not yet.",
         synonyms: &["clipboard", "copy", "paste", "rdp", "remote desktop"],
         needs: Needs::Reconnect,
@@ -312,34 +312,34 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     // WS-001 / SESS-102 (WORKSPACES_R1): PROD never connects by itself; that is not a setting.
     SettingDef {
         id: "restore_last_session",
-        section: "Workspaces",
-        label: "Restore last session on start",
-        help: "Reopens the tabs you had open, without connecting: each waits for Connect. Remembers open tabs, including unsaved hosts and folders, in last-session.toml; turning this off deletes it.",
+        section: "工作区",
+        label: "启动时恢复上次会话",
+        help: "重新打开上次的标签页，等待手动连接。已打开的标签页（包括未保存的主机和文件夹）记录在 last-session.toml 中，关闭此选项会删除该记录。",
         synonyms: &["reopen", "startup", "tabs", "resume", "session restore"],
         needs: Needs::Now,
     },
     SettingDef {
         id: "connect_restored",
-        section: "Workspaces",
-        label: "Connect restored tabs automatically",
-        help: "Restored and opened-in-bulk tabs connect by themselves, four at a time. Never PROD, sessions with a startup command or unsaved hosts: those wait for Connect.",
+        section: "工作区",
+        label: "自动连接恢复的标签页",
+        help: "自动连接恢复或批量打开的标签页，每次最多四个。生产会话、含启动命令的会话及未保存主机始终等待手动连接。",
         synonyms: &["auto connect", "reconnect", "cold tabs", "startup"],
         needs: Needs::Now,
     },
     SettingDef {
         id: "open_many_cold",
-        section: "Workspaces",
-        label: "Open folders and selections without connecting",
-        help: "\u{201c}Open all\u{201d} and \u{201c}Open selected\u{201d} add the tabs and wait for Connect in each. Off: they connect four at a time (PROD always waits).",
+        section: "工作区",
+        label: "打开文件夹或所选会话时暂不连接",
+        help: "“全部打开”和“打开所选项”仅添加标签页，等待分别连接。关闭时每次最多连接四个，生产会话始终等待手动连接。",
         synonyms: &["open all", "folder", "bulk", "cold tabs", "many"],
         needs: Needs::Now,
     },
     // APP-101: where everything is kept, and what portable mode means for passwords. Information rows, no control.
     SettingDef {
         id: "data_location",
-        section: "Security",
-        label: "Where MyXterm keeps its files",
-        help: "Settings, saved sessions, tunnels, logs and known hosts. Never passwords.",
+        section: "安全",
+        label: "MyXterm 数据位置",
+        help: "保存设置、会话、隧道、日志及已知主机，不保存密码。",
         synonyms: &[
             "portable",
             "usb",
@@ -353,9 +353,9 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     },
     SettingDef {
         id: "saved_passwords",
-        section: "Security",
-        label: "Saved passwords",
-        help: "Kept only in this computer's system keychain, never in a file of MyXterm's.",
+        section: "安全",
+        label: "已保存的密码",
+        help: "仅保存在本机系统钥匙串中，不写入 MyXterm 文件。",
         synonyms: &[
             "password",
             "keychain",
@@ -369,9 +369,9 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
     // UPD-001: the full page is Tools → Updates; this row is how Settings finds it.
     SettingDef {
         id: "updates",
-        section: "Updates",
-        label: "Check for updates",
-        help: "Off until you choose. One small signed file from github.com, no identifiers. Settings, previews, skipped versions and revert are on the Updates page.",
+        section: "更新",
+        label: "检查更新",
+        help: "此为本地中文定制版，自动更新已停用。升级官方版本后需重新适配汉化。",
         synonyms: &[
             "update",
             "upgrade",
@@ -387,15 +387,15 @@ pub(crate) const SETTINGS: [SettingDef; 31] = [
 
 /// Sections in page order.
 const SECTIONS: [&str; 9] = [
-    "Appearance",
-    "Terminal",
-    "Logging",
-    "Files",
-    "Hosts",
-    "Workspaces",
-    "Remote desktop",
-    "Security",
-    "Updates",
+    "外观",
+    "终端",
+    "日志",
+    "文件",
+    "主机",
+    "工作区",
+    "远程桌面",
+    "安全",
+    "更新",
 ];
 
 /// Whether `def` matches the search: every word must appear in its label, section, help or synonyms.
@@ -432,7 +432,7 @@ impl Workspace {
         self.menu = None;
         self.env_labels_init(cx);
         if self.settings_search.is_none() {
-            let input = cx.new(|cx| TextInput::new("Search settings", "", cx).max_len(80));
+            let input = cx.new(|cx| TextInput::new("搜索设置", "", cx).max_len(80));
             self._subs.push(
                 cx.subscribe(&input, |_, _, _: &crate::text_input::InputEvent, cx| {
                     cx.notify()
@@ -443,7 +443,7 @@ impl Workspace {
         if self.log_inputs.is_none() {
             let placeholder = crate::app_settings::default_log_folder()
                 .map(|p| p.display().to_string())
-                .unwrap_or_else(|| "Full path of the log folder".into());
+                .unwrap_or_else(|| "日志文件夹的完整路径".into());
             let folder = cx.new(|cx| {
                 TextInput::new(&placeholder, &self.log_settings.folder, cx)
                     .mono()
@@ -628,11 +628,13 @@ impl Workspace {
                             .text_size(px(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child("Settings"),
+                            .child("设置"),
                     )
-                    .child(div().text_color(c(color::TEXT_SECONDARY)).child(
-                        "Saved on this computer in settings.toml. No account, nothing synced.",
-                    )),
+                    .child(
+                        div()
+                            .text_color(c(color::TEXT_SECONDARY))
+                            .child("设置保存在本机的 settings.toml 中，无需账号，不进行同步。"),
+                    ),
             )
             .children(
                 self.settings_search
@@ -682,7 +684,7 @@ impl Workspace {
                                 .text_size(px(size::UI_TEXT))
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(c(color::TEXT))
-                                .child("Environment labels"),
+                                .child("环境标签"),
                         )
                         .child(self.env_labels_card(cx))
                     }),
@@ -695,7 +697,7 @@ impl Workspace {
                     .flex()
                     .justify_center()
                     .text_color(c(color::TEXT_SECONDARY))
-                    .child(format!("No setting matches “{}”.", query.trim())),
+                    .child(format!("没有与“{}”匹配的设置。", query.trim())),
             );
         }
         div()
@@ -793,7 +795,7 @@ impl Workspace {
             "mouse_paste" => self
                 .segments(
                     "set-mouse-paste",
-                    &["Off", "Right click", "Middle click", "Both"],
+                    &["关闭", "鼠标右键", "鼠标中键", "两者"],
                     crate::app_settings::MousePaste::ALL
                         .iter()
                         .position(|c| *c == self.mouse_paste)
@@ -832,7 +834,7 @@ impl Workspace {
                         .unwrap_or(0);
                     self.segments(
                         "set-option-meta",
-                        &["Off", "Left", "Right", "Both"],
+                        &["关闭", "左侧", "右侧", "两者"],
                         at,
                         locked.is_none(),
                         cx,
@@ -845,7 +847,7 @@ impl Workspace {
                 } else {
                     self.segments(
                         "set-option-meta",
-                        &["Off", "On"],
+                        &["关闭", "开启"],
                         usize::from(self.option_as_meta != O::Off),
                         locked.is_none(),
                         cx,
@@ -860,7 +862,7 @@ impl Workspace {
             "rdp_client" => self
                 .segments(
                     "set-rdp-client",
-                    &["Built-in", "System app"],
+                    &["内置", "系统应用"],
                     usize::from(self.rdp_client == crate::app_settings::RdpClient::System),
                     locked.is_none(),
                     cx,
@@ -938,7 +940,7 @@ impl Workspace {
                 .into_any_element(),
             "recent" => div()
                 .text_color(c(color::TEXT_SECONDARY))
-                .child(format!("{} saved", self.recent.len()))
+                .child(format!("已保存：{}", self.recent.len()))
                 .into_any_element(),
             "log_sessions" => self
                 .switch(
@@ -1000,7 +1002,7 @@ impl Workspace {
             "log_format" => self
                 .segments(
                     "set-log-format",
-                    &["Plain", "Raw"],
+                    &["纯文本", "原始数据"],
                     usize::from(self.log_settings.format == LogFormat::Raw),
                     locked.is_none(),
                     cx,
@@ -1016,7 +1018,7 @@ impl Workspace {
             "log_timestamps" => self
                 .segments(
                     "set-log-time",
-                    &["Off", "Local", "UTC"],
+                    &["关闭", "本地", "UTC"],
                     match self.log_settings.timestamps {
                         LogStamps::Off => 0,
                         LogStamps::Local => 1,
@@ -1036,7 +1038,7 @@ impl Workspace {
             "log_if_exists" => self
                 .segments(
                     "set-log-exists",
-                    &["New file", "Append"],
+                    &["新建文件", "追加"],
                     usize::from(
                         self.log_settings.if_exists == myxterm_sessions::LogIfExists::Append,
                     ),
@@ -1067,7 +1069,7 @@ impl Workspace {
             "log_rotate" => self
                 .segments(
                     "set-log-rotate",
-                    &["Never", "10 MB", "100 MB", "1 GB"],
+                    &["从不", "10 MB", "100 MB", "1 GB"],
                     LOG_ROTATE_MB
                         .iter()
                         .position(|m| *m == self.log_settings.rotate_mb)
@@ -1134,15 +1136,15 @@ impl Workspace {
                 .gap_3()
                 .child(div().text_color(c(color::TEXT_SECONDARY)).child(
                     match self.upd.state.consent {
-                        myxterm_update::schedule::Consent::Undecided => "Not chosen".to_string(),
-                        myxterm_update::schedule::Consent::Off => "Off".to_string(),
+                        myxterm_update::schedule::Consent::Undecided => "尚未选择".to_string(),
+                        myxterm_update::schedule::Consent::Off => "关闭".to_string(),
                         myxterm_update::schedule::Consent::On => {
                             self.upd.state.frequency.label().to_string()
                         }
                     },
                 ))
                 .child(
-                    Self::button_kind("set-updates", "", "Open Updates", ButtonKind::Secondary)
+                    Self::button_kind("set-updates", "", "打开更新页面", ButtonKind::Secondary)
                         .on_click(cx.listener(|ws, _, window, cx| ws.open_updates(window, cx))),
                 )
                 .into_any_element(),
@@ -1150,9 +1152,9 @@ impl Workspace {
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(
                     match myxterm_sessions::env_labels::installed().labels().len() {
-                        0 => "None of your own".to_string(),
-                        1 => "1 label".to_string(),
-                        n => format!("{n} labels"),
+                        0 => "尚无自定义项".to_string(),
+                        1 => "1 个标签".to_string(),
+                        n => format!("{n} 个标签"),
                     },
                 )
                 .into_any_element(),
@@ -1163,13 +1165,13 @@ impl Workspace {
                 .into_any_element(),
             _ => div()
                 .text_color(c(color::TEXT_SECONDARY))
-                .child("System")
+                .child("跟随系统")
                 .into_any_element(),
         };
         let marker = match def.needs {
             Needs::Now => None,
-            Needs::Reconnect => Some("applies to new sessions"),
-            Needs::Restart => Some("needs a restart"),
+            Needs::Reconnect => Some("对新建会话生效"),
+            Needs::Restart => Some("需要重启"),
         };
         div()
             .min_h(px(56.0))
@@ -1219,7 +1221,7 @@ impl Workspace {
                                 .text_size(px(size::UI_SECONDARY))
                                 .text_color(c(color::WARN))
                                 .child(icon("lock", 12.0, color::WARN))
-                                .child(format!("Locked by {}: {why}", policy.origin)),
+                                .child(format!("已由 {} 锁定：{why}", policy.origin)),
                         )
                     }),
             )
@@ -1228,7 +1230,7 @@ impl Workspace {
                     Self::button_kind(
                         SETTING_RESET_IDS[SETTINGS.iter().position(|s| s.id == id).unwrap_or(0)],
                         "refresh",
-                        if id == "recent" { "Clear" } else { "Reset" },
+                        if id == "recent" { "清空" } else { "重置" },
                         ButtonKind::Ghost,
                     )
                     .on_click(
@@ -1248,14 +1250,19 @@ impl Workspace {
             .bg(c(theme::segment_track()))
             .when(!enabled, |d| d.opacity(0.45));
         for (sid, choice, ic, label) in [
-            ("set-theme-system", ThemeChoice::System, "monitor", "System"),
-            ("set-theme-dark", ThemeChoice::Dark, "moon", "Dark"),
-            ("set-theme-light", ThemeChoice::Light, "sun", "Light"),
+            (
+                "set-theme-system",
+                ThemeChoice::System,
+                "monitor",
+                "跟随系统",
+            ),
+            ("set-theme-dark", ThemeChoice::Dark, "moon", "深色"),
+            ("set-theme-light", ThemeChoice::Light, "sun", "浅色"),
             (
                 "set-theme-hc",
                 ThemeChoice::HighContrast,
                 "contrast",
-                "High contrast",
+                "高对比度",
             ),
         ] {
             let on = self.theme_choice == choice;
@@ -1504,7 +1511,7 @@ mod tests {
     fn logging_rows_are_in_the_logging_section_and_found_by_log() {
         let rows: Vec<&str> = SETTINGS
             .iter()
-            .filter(|d| d.section == "Logging")
+            .filter(|d| d.section == "日志")
             .map(|d| d.id)
             .collect();
         assert_eq!(

@@ -84,8 +84,8 @@ struct PaletteState {
 use crate::palette::Item as PaletteItem;
 
 /// The palette's placeholder when it opens as "the box" (⌘K) and when the bar's Connect button opens it (R3 P4).
-const PALETTE_PLACEHOLDER: &str = "Search tabs, hosts and commands, or type user@host";
-const CONNECT_PLACEHOLDER: &str = "user@host, ssh command, or a saved name";
+const PALETTE_PLACEHOLDER: &str = "搜索标签页、主机或命令，也可输入 user@host";
+const CONNECT_PLACEHOLDER: &str = "输入 user@host、ssh 命令或已保存的名称";
 
 /// The entity a terminal or saved (cold) tab takes its key from. It holds nothing.
 struct TabMark;
@@ -271,19 +271,19 @@ impl Tab {
     fn tool_title(&self, cx: &App) -> String {
         match self {
             Tab::Terminal(t) => t.pane().view.read(cx).title().to_string(),
-            Tab::About(_) => "About MyXterm".into(),
-            Tab::Credentials(_) => "Credentials".into(),
-            Tab::Tunnels(_) => "Tunnels".into(),
-            Tab::NetTools(_) => "Network tools".into(),
-            Tab::Keys(_) => "SSH keys".into(),
-            Tab::RunOn(_) => "Run on hosts".into(),
-            Tab::Settings => "Settings".into(),
-            Tab::Updates => "Updates".into(),
-            Tab::Workspaces => "Workspaces".into(),
-            Tab::Cold(_) => "Not connected".into(),
+            Tab::About(_) => "关于 MyXterm".into(),
+            Tab::Credentials(_) => "凭据".into(),
+            Tab::Tunnels(_) => "隧道".into(),
+            Tab::NetTools(_) => "网络工具".into(),
+            Tab::Keys(_) => "SSH 密钥".into(),
+            Tab::RunOn(_) => "在多台主机上运行".into(),
+            Tab::Settings => "设置".into(),
+            Tab::Updates => "更新".into(),
+            Tab::Workspaces => "工作区".into(),
+            Tab::Cold(_) => "尚未连接".into(),
             Tab::Commander(v) => v.read(cx).title(),
             Tab::Rdp(v) => v.read(cx).title(),
-            Tab::Home => "Hosts".into(),
+            Tab::Home => "主机".into(),
         }
     }
 
@@ -558,7 +558,7 @@ pub struct Workspace {
 /// The crash bar's text: what happened, where the report is, and that nothing left this computer.
 fn crash_text(report: &std::path::Path) -> String {
     format!(
-        "{} closed unexpectedly last time. A report was saved on this computer: {}. Nothing was sent anywhere.",
+        "{} 上次意外退出。报告已保存在本机：{}。未向外部发送任何内容。",
         crate::about::NAME,
         report.display()
     )
@@ -632,7 +632,7 @@ pub(crate) fn credential_usage_of<'a>(
 /// The row tooltip's protocol note for kinds that send everything in clear text (R1 §3.1 rule 3).
 pub(crate) fn kind_note(k: Kind) -> Option<&'static str> {
     match k {
-        Kind::Telnet => Some("Telnet · not encrypted"),
+        Kind::Telnet => Some("Telnet · 未加密"),
         Kind::Ssh | Kind::Mosh | Kind::Local | Kind::Serial | Kind::Rdp | Kind::Vnc => None,
     }
 }
@@ -662,7 +662,7 @@ pub(crate) fn assign_credential(
     let mut e = store
         .get(session)
         .cloned()
-        .ok_or_else(|| "the session no longer exists".to_string())?;
+        .ok_or_else(|| "此会话已不存在".to_string())?;
     e.credential = Some(credential.to_string());
     store.update(e).map(|_| ()).map_err(|e| e.to_string())
 }
@@ -705,14 +705,14 @@ pub(crate) fn target_from_entry(e: &Entry) -> Result<SshTarget, String> {
 impl Workspace {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Workspace {
         let side_filter = cx.new(|cx| {
-            TextInput::new("Filter this tree", "", cx)
+            TextInput::new("筛选会话树", "", cx)
                 .bare()
                 .first_line_paste()
                 .max_len(256)
         });
         let home_filter = cx.new(|cx| {
             // APP_REVIEW_R1 #7: each search names its scope (the tree, saved sessions, the one box).
-            TextInput::new("Search saved sessions", "", cx)
+            TextInput::new("搜索已保存的会话", "", cx)
                 .bare()
                 .first_line_paste()
                 .max_len(256)
@@ -724,9 +724,8 @@ impl Workspace {
             Some(Ok(mut s)) => {
                 // SESSION_TREE_R1 §1.1: a newer file is shown, never written.
                 let mut note = s.read_only().then(|| {
-                        "Saved by a newer MyXterm. Read-only here: changes to sessions and folders are off."
-                            .to_string()
-                    });
+                    "由更高版本的 MyXterm 保存，当前仅可读取，无法修改会话或文件夹。".to_string()
+                });
                 // APP-101: a portable folder on read-only media is loaded, never written, never swapped for the profile.
                 if let Err(why) = myxterm_sessions::data_writable() {
                     s.lock(why.clone());
@@ -741,14 +740,9 @@ impl Workspace {
             }
             Some(Err(e)) => (
                 None,
-                Some(format!(
-                    "Saved sessions couldn't be read ({e}); the file was left untouched."
-                )),
+                Some(format!("无法读取已保存的会话（{e}），原文件已保留。")),
             ),
-            None => (
-                None,
-                Some("No home directory: saved sessions are unavailable.".into()),
-            ),
+            None => (None, Some("未找到用户主目录，已保存的会话不可用。".into())),
         };
         // Demo mode (DES-004 §5.10): invented inventory in a throw-away store; real sessions are not loaded.
         let demo = std::env::var_os("MYXTERM_DEMO").is_some();
@@ -1310,9 +1304,7 @@ impl Workspace {
         let how = self.rdp_in_tab(entry);
         if how != RdpOpen::SystemClient {
             if how == RdpOpen::TabNoSystemClient {
-                self.info = Some(
-                    "No RDP client is installed on this computer, so the session opens in a MyXterm tab.".into(),
-                );
+                self.info = Some("本机未安装 RDP 客户端，将在 MyXterm 标签页中打开此会话。".into());
             }
             // Tunnelled sessions can't be dialled from a tab yet (it would reach the host directly): the system
             // client, which uses the tunnel, opens instead.
@@ -1482,10 +1474,8 @@ impl Workspace {
         ) {
             Ok(()) => {
                 if let Some(e) = entry {
-                    self.info = Some(
-                        "No RDP app is installed on this computer, so the session opens in a MyXterm tab."
-                            .into(),
-                    );
+                    self.info =
+                        Some("本机未安装 RDP 应用，将在 MyXterm 标签页中打开此会话。".into());
                     self.open_rdp_tab(&e, window, cx);
                 }
             }
@@ -1828,16 +1818,16 @@ impl Workspace {
             // R1 S12: on a cold tab the reason is that it isn't connected, not that it isn't a terminal.
             self.banner = Some(
                 if matches!(self.tabs.get(self.active), Some(Tab::Cold(_))) {
-                    "This tab is not connected: press Connect first, then split it.".into()
+                    "此标签页尚未连接，请先点击“连接”再进行分屏。".into()
                 } else {
-                    "Open a terminal tab first, then split it.".into()
+                    "请先打开终端标签页，再进行分屏。".into()
                 },
             );
             cx.notify();
             return;
         };
         if t.panes.len() >= MAX_PANES {
-            self.banner = Some(format!("A tab holds at most {MAX_PANES} panes."));
+            self.banner = Some(format!("每个标签页最多容纳 {MAX_PANES} 个窗格。"));
             cx.notify();
             return;
         }
@@ -1880,7 +1870,7 @@ impl Workspace {
                 cx.notify();
             }
             Err(e) => {
-                self.banner = Some(format!("Couldn't split: {e}"));
+                self.banner = Some(format!("无法分屏：{e}"));
                 cx.notify();
             }
         }
@@ -1938,7 +1928,7 @@ impl Workspace {
             Identity::Local { .. } => self.local_pane_command(session.as_deref()),
             Identity::Mosh { launch, .. } => launch.clone(),
             Identity::Serial { .. } => {
-                self.banner = Some("A serial port can only be open in one tab.".into());
+                self.banner = Some("一个串口只能在一个标签页中打开。".into());
                 cx.notify();
                 return;
             }
@@ -1951,7 +1941,7 @@ impl Workspace {
                 {
                     Some(e) => self.open_entry(&e, true, window, cx),
                     None => {
-                        self.banner = Some("Save this Telnet session to duplicate it.".into());
+                        self.banner = Some("请先保存此 Telnet 会话，再进行复制。".into());
                         cx.notify();
                     }
                 }
@@ -2198,7 +2188,7 @@ impl Workspace {
                                                     .flex_none()
                                                     .text_size(px(size::UI_SECONDARY))
                                                     .text_color(c(color::TEXT_TERTIARY))
-                                                    .child(format!("{} panes", h.panes)),
+                                                    .child(format!("{} 个窗格", h.panes)),
                                             )
                                         }),
                                 );
@@ -2209,7 +2199,7 @@ impl Workspace {
                                         .pl(px(52.0))
                                         .text_size(px(size::UI_SECONDARY))
                                         .text_color(c(color::TEXT_TERTIARY))
-                                        .child(format!("and {} more", sheet.more)),
+                                        .child(format!("以及另外 {} 项", sheet.more)),
                                 );
                             }
                             d.child(list)
@@ -2226,9 +2216,9 @@ impl Workspace {
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
                                 .child(if prod {
-                                    "PROD · tab to Close, then ↩ · esc cancels"
+                                    "生产环境 · 按 Tab 选择“关闭”再按 ↩ · Esc 取消"
                                 } else {
-                                    "tab to Close, then ↩ · esc cancels"
+                                    "按 Tab 选择“关闭”再按 ↩ · Esc 取消"
                                 }),
                         )
                         .child(
@@ -2239,7 +2229,7 @@ impl Workspace {
                                 .items_center()
                                 .gap_3()
                                 .child(
-                                    Self::button("close-cancel", "close", "Cancel", false)
+                                    Self::button("close-cancel", "close", "取消", false)
                                         .when(!self.close_on_confirm, |d| {
                                             d.shadow(theme::focus_ring())
                                         })
@@ -2256,11 +2246,11 @@ impl Workspace {
                                         "close-confirm",
                                         "close",
                                         if self.pending_disconnect {
-                                            "Disconnect"
+                                            "断开连接"
                                         } else if self.pending_quit && sheet.hosts.is_empty() {
-                                            "Quit"
+                                            "退出"
                                         } else {
-                                            "Close and disconnect"
+                                            "关闭并断开连接"
                                         },
                                         ButtonKind::Danger,
                                     )
@@ -2285,7 +2275,7 @@ impl Workspace {
             return;
         };
         if t.panes.len() < 2 {
-            self.banner = Some("Multi-input needs two or more panes: split the tab first.".into());
+            self.banner = Some("同步输入至少需要两个窗格，请先进行分屏。".into());
             cx.notify();
             return;
         }
@@ -2581,7 +2571,7 @@ impl Workspace {
         let env = self.tab_env(&self.tabs[ti], cx);
         let Identity::Ssh(target) = view.read(cx).identity().clone() else {
             self.banner =
-                Some("The Commander opens from an SSH tab: it uses that tab's connection.".into());
+                Some("请从 SSH 标签页打开双栏文件管理器，它会复用该标签页的连接。".into());
             cx.notify();
             return;
         };
@@ -2629,10 +2619,8 @@ impl Workspace {
             }
             Some(Tab::Commander(_)) => {}
             _ => {
-                self.banner = Some(
-                    "Open the Commander from an SSH tab: it uses that tab's connection, so there is no second sign-in."
-                        .into(),
-                );
+                self.banner =
+                    Some("请从 SSH 标签页打开双栏文件管理器，复用当前连接，无需再次登录。".into());
                 cx.notify();
             }
         }
@@ -2656,13 +2644,13 @@ impl Workspace {
             return;
         };
         let Some(cmd) = target.command_in_dir(dir) else {
-            self.banner = Some("That folder name can't be passed to a shell.".into());
+            self.banner = Some("无法将该文件夹名称传递给 Shell。".into());
             cx.notify();
             return;
         };
         let session = match &self.tabs[pos] {
             Tab::Terminal(t) if t.panes.len() >= MAX_PANES => {
-                self.banner = Some(format!("A tab holds at most {MAX_PANES} panes."));
+                self.banner = Some(format!("每个标签页最多容纳 {MAX_PANES} 个窗格。"));
                 cx.notify();
                 return;
             }
@@ -2689,7 +2677,7 @@ impl Workspace {
                 cx.notify();
             }
             Err(e) => {
-                self.banner = Some(format!("Couldn't open a terminal here: {e}"));
+                self.banner = Some(format!("无法在此打开终端：{e}"));
                 cx.notify();
             }
         }
@@ -2711,11 +2699,20 @@ impl Workspace {
                     .bg(c(color::SURFACE))
                     .text_size(px(size::UI_TEXT))
                     .text_color(c(color::TEXT_SECONDARY))
-                    .child(div().text_size(px(size::CAPTION)).font_weight(FontWeight::SEMIBOLD).pb_2().child("FILES"))
+                    .child(
+                        div()
+                            .text_size(px(size::CAPTION))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .pb_2()
+                            .child("FILES"),
+                    )
                     .child(if local {
-                        format!("Files are shown for SSH sessions. This tab is a local shell: use {} for local files.", crate::platform::file_manager())
+                        format!(
+                            "文件面板用于 SSH 会话。当前为本地 Shell，请使用 {} 管理本地文件。",
+                            crate::platform::file_manager()
+                        )
                     } else {
-                        "Open an SSH session to browse its files.".to_string()
+                        "请打开 SSH 会话以浏览远程文件。".to_string()
                     })
                     .into_any_element()
             }
@@ -3039,7 +3036,7 @@ impl Workspace {
         let ws = cx.weak_entity();
         let log_root: crate::run_on_view::LogRoot = std::rc::Rc::new(move |cx: &App| {
             ws.upgrade()
-                .ok_or_else(|| "the window is closing".to_string())
+                .ok_or_else(|| "窗口正在关闭".to_string())
                 .and_then(|w| w.read(cx).log_settings.root())
         });
         let view = cx.new(|cx| RunOnView::new(ids, sessions, log_root, cx));
@@ -3496,7 +3493,11 @@ impl Workspace {
                     .map(|e| format!(" · {}", e.to_uppercase()))
                     .unwrap_or_default();
                 let what = p.view.read(cx).identity().default_title();
-                let focus = if i == t.focused { "  (focused)" } else { "" };
+                let focus = if i == t.focused {
+                    "  （当前焦点）"
+                } else {
+                    ""
+                };
                 format!("{}. {} — {what}{env}{focus}", i + 1, self.pane_title(p, cx))
             })
             .collect::<Vec<_>>()
@@ -3562,7 +3563,7 @@ impl Workspace {
                                     .text_size(px(size::UI_TEXT))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::TEXT))
-                                    .child("Sessions"),
+                                    .child("会话"),
                             )
                             .child(
                                 div()
@@ -3588,7 +3589,7 @@ impl Workspace {
                                         .cursor_pointer()
                                         .hover(|s| s.bg(c(color::HOVER)))
                                         .tooltip(crate::files_panel::tip(
-                                            "Session tree locked: click to unlock",
+                                            "会话树已锁定，点击解锁",
                                             &[],
                                         ))
                                         .on_click(
@@ -3608,7 +3609,7 @@ impl Workspace {
                                     .cursor_pointer()
                                     .hover(|s| s.bg(c(color::HOVER)))
                                     .tooltip(crate::files_panel::tip(
-                                        "New folder",
+                                        "新建文件夹",
                                         if crate::platform::IS_MAC {
                                             &["⌘", "⇧", "N"]
                                         } else {
@@ -4059,7 +4060,7 @@ impl Workspace {
                 .on_click(cx.listener(|ws, _, window, cx| ws.open_local(window, cx)))
                 // It opens a new local shell, not a copy of the current tab or a host picker: say so.
                 .tooltip(crate::files_panel::tip(
-                    "New local terminal",
+                    "新建本地终端",
                     crate::platform::keys(&["⌘", "T"], &["Ctrl", "Shift", "T"]),
                 ))
                 .child(icon("plus", 16.0, color::TEXT_SECONDARY)),
@@ -4079,7 +4080,7 @@ impl Workspace {
                     div()
                         .id("demo-plate")
                         .tooltip(crate::files_panel::tip(
-                            "Demo mode: invented hosts on documentation networks. Your saved sessions are not loaded.",
+                            "演示模式：使用文档专用网络中的虚构主机，未加载您保存的会话。",
                             &[],
                         ))
                         .child(plate("DEMO".into(), color::LOCAL, false)),
@@ -4091,9 +4092,17 @@ impl Workspace {
                 d.child(
                     div()
                         .id("portable-plate")
-                        .tooltip(crate::files_panel::tip(crate::about::portable_tooltip(), &[]))
+                        .tooltip(crate::files_panel::tip(
+                            crate::about::portable_tooltip(),
+                            &[],
+                        ))
                         .child(plate(
-                            if read_only { "PORTABLE · READ-ONLY" } else { "PORTABLE" }.into(),
+                            if read_only {
+                                "便携模式 · 只读"
+                            } else {
+                                "PORTABLE"
+                            }
+                            .into(),
                             if read_only { color::WARN } else { color::LOCAL },
                             false,
                         )),
@@ -4128,11 +4137,9 @@ impl Workspace {
                         if let Some(env) = focused_env.clone() {
                             left = left.child(env_plate(&env, true));
                         }
-                        left = left.child(mono_fact(format!("{host}:{port}"))).child(
-                            div()
-                                .text_color(c(color::WARN))
-                                .child("TELNET · unencrypted"),
-                        );
+                        left = left
+                            .child(mono_fact(format!("{host}:{port}")))
+                            .child(div().text_color(c(color::WARN)).child("TELNET · 未加密"));
                     }
                     Identity::Mosh { label, .. } => {
                         if let Some(env) = focused_env.clone() {
@@ -4169,8 +4176,8 @@ impl Workspace {
                 }
                 // A tab Open all queued says so, not "Not connected" (B15: QA read a queued tab as stuck).
                 let state = match self.wsp.queue.position(t.uid) {
-                    Some((n, of)) => format!("Queued: {n} of {of}"),
-                    None => "Not connected".into(),
+                    Some((n, of)) => format!("排队中：{n} / {of}"),
+                    None => "尚未连接".into(),
                 };
                 left = left.child(mono_fact(self.cold_hosts(t))).child(state);
             }
@@ -4193,10 +4200,7 @@ impl Workspace {
                     None => {
                         let total = self.store.as_ref().map_or(0, |s| s.entries().len())
                             + self.imported.len();
-                        left = left.child(format!(
-                            "{total} session{}",
-                            if total == 1 { "" } else { "s" }
-                        ));
+                        left = left.child(format!("{total} 个会话"));
                     }
                 }
             }
@@ -4247,15 +4251,15 @@ impl Workspace {
                                         div()
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(c(color::PROD_TEXT))
-                                            .child("Connect to PROD"),
+                                            .child("连接生产环境"),
                                     )
                             } else {
-                                hint(&["↩"], "Connect")
+                                hint(&["↩"], "连接")
                             })
-                            .child(hint(&["⇧", "↩"], "New tab"))
+                            .child(hint(&["⇧", "↩"], "新建标签页"))
                             .child(hint(
                                 crate::platform::keys(&["⌘", "E"], &["Ctrl", "⇧", "E"]),
-                                "Edit",
+                                "编辑",
                             )),
                     );
                 }
@@ -4267,16 +4271,16 @@ impl Workspace {
                         .gap_4()
                         .child(hint(
                             crate::platform::keys(&["⌘", "B"], &["Ctrl", "⇧", "B"]),
-                            "Sessions",
+                            "会话",
                         ))
                         .child(hint(
                             crate::platform::keys(&["⌘", "⇧", "L"], &["Ctrl", "⇧", "L"]),
                             // SFTP came up after this tab opened without the Files column: said here, in a row
                             // that never changes size; the dock itself waits for the user (BUG-075).
                             if self.files_ready(cx) {
-                                "Files ready"
+                                "文件面板已就绪"
                             } else {
-                                "Files"
+                                "文件"
                             },
                         )),
                 )
@@ -4580,7 +4584,7 @@ impl Render for Workspace {
                     match store.duplicate(&id) {
                         Ok(Some(new)) => ws.selected = Some(new),
                         Ok(None) => {}
-                        Err(e) => ws.banner = Some(format!("Couldn't duplicate: {e}")),
+                        Err(e) => ws.banner = Some(format!("无法复制：{e}")),
                     }
                     cx.notify();
                 }
@@ -4672,7 +4676,10 @@ fn demo_store() -> (Option<Store>, Option<String>) {
     match Store::load(dir.join("sessions.toml")) {
         Ok(mut s) => {
             let _ = s.import(myxterm_sessions::demo::inventory());
-            (Some(s), Some("Demo mode: invented hosts on documentation networks. Your saved sessions are not loaded.".into()))
+            (
+                Some(s),
+                Some("演示模式：使用文档专用网络中的虚构主机，未加载您保存的会话。".into()),
+            )
         }
         Err(e) => (None, Some(format!("Demo store unavailable: {e}"))),
     }
@@ -5297,7 +5304,7 @@ impl Workspace {
             })
             .tooltip(crate::files_panel::tip(
                 format!(
-                    "{}  ·  double-click or Enter to connect, ⇧ for a new tab",
+                    "{}  ·  双击或按 Enter 连接，按住 ⇧ 在新标签页中打开",
                     e.label()
                 ),
                 &[],
@@ -5455,7 +5462,7 @@ impl Workspace {
             .child(
                 div()
                     .text_color(c(color::TEXT_SECONDARY))
-                    .child("Your hosts will live here. Nothing leaves this machine."),
+                    .child("您的主机将在此显示，数据仅保存在本机。"),
             )
             .child(
                 div()
@@ -5469,8 +5476,8 @@ impl Workspace {
                         Self::action_tile(
                             "first-import",
                             "import",
-                            "Import from MobaXterm",
-                            "Choose a .mxtsessions or MobaXterm.ini file…".into(),
+                            "从 MobaXterm 导入",
+                            "选择 .mxtsessions 或 MobaXterm.ini 文件…".into(),
                             true,
                         )
                         .on_click(cx.listener(|ws, _, window, cx| ws.import_mobaxterm(window, cx))),
@@ -5479,15 +5486,15 @@ impl Workspace {
                         "first-sshcfg",
                         "lock",
                         "~/.ssh/config",
-                        "No hosts found. They appear here automatically.".into(),
+                        "未找到主机，发现后会自动在此显示。".into(),
                         false,
                     ))
                     .child(
                         Self::action_tile(
                             "first-new",
                             "plus",
-                            "New SSH host",
-                            "Host, user, key, jump host, folder".into(),
+                            "新建 SSH 主机",
+                            "主机、用户名、密钥、跳板机、文件夹".into(),
                             true,
                         )
                         .on_click(cx.listener(|ws, _, window, cx| {
@@ -5498,7 +5505,7 @@ impl Workspace {
                         Self::action_tile(
                             "first-local",
                             "terminal",
-                            "Local terminal",
+                            "本地终端",
                             shell_name(),
                             true,
                         )
@@ -5512,12 +5519,12 @@ impl Workspace {
                     .items_center()
                     .gap_2()
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child("or press")
+                    .child("或按")
                     .child(hint(
                         crate::platform::keys(&["⌘", "K"], &["Ctrl", "⇧", "K"]),
                         "",
                     ))
-                    .child("and type user@host"),
+                    .child("并输入 user@host"),
             )
             .into_any_element()
     }
@@ -5595,13 +5602,13 @@ impl Workspace {
                 let mut all = saved;
                 all.extend(imported);
                 if !all.is_empty() {
-                    groups.push(("Results".into(), false, all));
+                    groups.push(("结果".into(), false, all));
                 }
             } else {
                 // Favorites first (they also stay in their folder group, like a pinned shortcut).
                 let favs: Vec<&Entry> = saved.iter().copied().filter(|e| e.favorite).collect();
                 if !favs.is_empty() {
-                    groups.push(("Favorites".into(), false, favs));
+                    groups.push(("收藏".into(), false, favs));
                 }
                 // Recent (DES-007 §7 #4): the page's own job next to the sidebar's tree.
                 let recent: Vec<&Entry> = self
@@ -5611,10 +5618,10 @@ impl Workspace {
                     .collect();
                 // With a handful of hosts every card is already on screen: "Recent" would only repeat them.
                 if !recent.is_empty() && saved.len() + self.imported.len() > RECENT_SHORTCUT_MIN {
-                    groups.push(("Recent".into(), false, recent));
+                    groups.push(("最近".into(), false, recent));
                 }
                 for e in saved {
-                    let title = e.folder.first().map_or("Other hosts", |f| f.as_str());
+                    let title = e.folder.first().map_or("其他主机", |f| f.as_str());
                     // Sorted by folder, so a host almost always joins the group before it; the search through
                     // all groups only runs where a new top-level folder starts.
                     let at = match groups.last() {
@@ -5627,7 +5634,7 @@ impl Workspace {
                     }
                 }
                 // Unfiled hosts after the folders.
-                if let Some(i) = groups.iter().position(|(t, _, _)| t == "Other hosts") {
+                if let Some(i) = groups.iter().position(|(t, _, _)| t == "其他主机") {
                     let g = groups.remove(i);
                     groups.push(g);
                 }
@@ -5661,16 +5668,16 @@ impl Workspace {
                     .child(
                         div()
                             .text_color(c(color::TEXT_SECONDARY))
-                            .child(format!("No hosts match \u{201c}{f}\u{201d}.")),
+                            .child(format!("没有与“{f}”匹配的主机。")),
                     )
                     .child(
                         Self::button(
                             "nomatch-connect",
                             "bolt",
                             if crate::platform::IS_MAC {
-                                "Connect to it with ⌘K"
+                                "使用 ⌘K 连接"
                             } else {
-                                "Connect to it with Ctrl+Shift+K"
+                                "使用 Ctrl+Shift+K 连接"
                             },
                             false,
                         )
@@ -5710,16 +5717,16 @@ impl Workspace {
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(div().w(px(size::BAND)).flex_none())
-                        .child(div().w(px(244.0)).flex_none().child("Name"))
-                        .child(div().flex_1().min_w_0().child("Address"))
-                        .child(div().w(px(200.0)).flex_none().child("Folder"))
+                        .child(div().w(px(244.0)).flex_none().child("名称"))
+                        .child(div().flex_1().min_w_0().child("地址"))
+                        .child(div().w(px(200.0)).flex_none().child("文件夹"))
                         .child(
                             div()
                                 .w(px(84.0))
                                 .flex_none()
                                 .flex()
                                 .justify_end()
-                                .child("Environment"),
+                                .child("环境"),
                         ),
                 )
                 .child(
@@ -5778,10 +5785,10 @@ impl Workspace {
                     .gap_3()
                     .text_color(c(color::TEXT_SECONDARY))
                     .child(format!(
-                        "Showing the first {key} of {cards} cards. Search to narrow them, or see every host in the list."
+                        "显示前 {key} / {cards} 张卡片。可搜索缩小范围，或切换列表查看全部主机。"
                     ))
                     .child(
-                        Self::button("home-cards-more", "list", "Show as list", false).on_click(
+                        Self::button("home-cards-more", "list", "以列表显示", false).on_click(
                             cx.listener(|ws, _, _, cx| {
                                 ws.home_list = Some(true);
                                 cx.notify();
@@ -5836,7 +5843,7 @@ impl Workspace {
                                     .text_size(px(20.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::TEXT))
-                                    .child("Hosts"),
+                                    .child("主机"),
                             )
                             .child(
                                 div()
@@ -5849,7 +5856,7 @@ impl Workspace {
                         div()
                             .id("home-search")
                             .tooltip(crate::files_panel::tip(
-                                "Search saved sessions by name, address, user, folder or environment",
+                                "按名称、地址、用户名、文件夹或环境搜索会话",
                                 &[],
                             ))
                             .on_key_down(cx.listener(Self::filter_key))
@@ -5901,7 +5908,7 @@ impl Workspace {
                                     .h_full()
                                     .child(self.home_filter.clone()),
                             )
-                            .when(searching, |d| d.child(hint(&["↩"], "Connect"))),
+                            .when(searching, |d| d.child(hint(&["↩"], "连接"))),
                     )
                     .child(div().flex_1().h(px(1.0)))
                     .child({
@@ -5921,7 +5928,11 @@ impl Workspace {
                                 .when(on, |d| d.bg(c(color::RAISED)).shadow(theme::elevation(1)))
                                 .when(!on, |d| d.hover(|s| s.bg(c(color::HOVER))))
                                 .tooltip(crate::files_panel::tip(
-                                    if value { "List view" } else { "Card view" },
+                                    if value {
+                                        "列表视图"
+                                    } else {
+                                        "卡片视图"
+                                    },
                                     &[],
                                 ))
                                 .on_click(cx.listener(move |ws, _, _, cx| {
@@ -5949,20 +5960,18 @@ impl Workspace {
                             .child(seg("view-list", "list", list, true, cx))
                     })
                     .child(
-                        Self::button_kind("home-import", "import", "Import", ButtonKind::Ghost)
+                        Self::button_kind("home-import", "import", "导入", ButtonKind::Ghost)
                             .on_click(cx.listener(|ws, ev: &gpui::ClickEvent, _, cx| {
                                 let at = ev.position() + gpui::point(px(-120.0), px(18.0));
                                 ws.open_menu(MenuTarget::Import, at, cx)
                             })),
                     )
                     // R3 C1: one noun for the object, "session" (the page keeps "Hosts" as a place name).
-                    .child(
-                        Self::button("home-new", "plus", "New session", true).on_click(
-                            cx.listener(|ws, _, window, cx| {
-                                ws.open_editor(None, Vec::new(), window, cx)
-                            }),
-                        ),
-                    ),
+                    .child(Self::button("home-new", "plus", "新建会话", true).on_click(
+                        cx.listener(|ws, _, window, cx| {
+                            ws.open_editor(None, Vec::new(), window, cx)
+                        }),
+                    )),
             )
             .child(body)
     }
@@ -6116,9 +6125,7 @@ impl Workspace {
     ) {
         self.menu = None;
         if self.store.is_none() {
-            self.banner = Some(
-                "Saved sessions are unavailable, so sessions can't be created or edited.".into(),
-            );
+            self.banner = Some("已保存的会话不可用，无法创建或编辑会话。".into());
             cx.notify();
             return;
         }
@@ -6183,7 +6190,7 @@ impl Workspace {
                             }
                         }
                         Err(e) => {
-                            ws.banner = Some(format!("Couldn't save the session: {e}"));
+                            ws.banner = Some(format!("无法保存会话：{e}"));
                             cx.notify();
                         }
                     }
@@ -6201,7 +6208,7 @@ impl Workspace {
         {
             e.favorite = !e.favorite;
             if let Err(err) = store.update(e) {
-                self.banner = Some(format!("Couldn't update the session: {err}"));
+                self.banner = Some(format!("无法更新会话：{err}"));
             }
         }
         cx.notify();
@@ -6272,7 +6279,7 @@ impl Workspace {
                 .rounded(px(size::R_SM))
                 .cursor_pointer()
                 .hover(|s| s.bg(c(color::HOVER)))
-                .tooltip(crate::files_panel::tip("Dismiss", &[]))
+                .tooltip(crate::files_panel::tip("关闭提示", &[]))
                 .on_click(cx.listener(move |ws, _, window, cx| {
                     if data {
                         ws.data_notice = None;
@@ -6306,7 +6313,7 @@ impl Workspace {
             .child(icon("info", 14.0, color::TEXT_SECONDARY))
             .child(div().flex_1().min_w_0().child(text))
             .child(
-                Self::button_kind("crash-show", "", "Show report", ButtonKind::Secondary)
+                Self::button_kind("crash-show", "", "查看报告", ButtonKind::Secondary)
                     .h(px(22.0))
                     .on_click(cx.listener(move |_, _, _, cx| cx.reveal_path(&report))),
             )
@@ -6320,7 +6327,7 @@ impl Workspace {
                     .rounded(px(size::R_SM))
                     .cursor_pointer()
                     .hover(|s| s.bg(c(color::HOVER)))
-                    .tooltip(crate::files_panel::tip("Dismiss", &[]))
+                    .tooltip(crate::files_panel::tip("关闭提示", &[]))
                     .on_click(cx.listener(|ws, _, window, cx| {
                         ws.crash_notice = None;
                         ws.refocus_active(window, cx);
@@ -6415,7 +6422,7 @@ impl Workspace {
     /// Pane → Start or stop logging, for the focused pane of the active tab.
     fn toggle_logging(&mut self, cx: &mut Context<Self>) {
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
-            self.banner = Some("Open a terminal tab first, then start logging.".into());
+            self.banner = Some("请先打开终端标签页，再开始记录日志。".into());
             cx.notify();
             return;
         };
@@ -6424,7 +6431,7 @@ impl Workspace {
             if let Err(e) = view.update(cx, |v, cx| v.stop_logging(cx)) {
                 self.banner = Some(e);
             } else {
-                self.info = Some("Logging stopped.".into());
+                self.info = Some("已停止记录日志。".into());
             }
             cx.notify();
             return;
@@ -6442,7 +6449,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
-            self.banner = Some("Open a terminal tab first, then save its output.".into());
+            self.banner = Some("请先打开终端标签页，再保存输出。".into());
             cx.notify();
             return;
         };
@@ -6482,7 +6489,7 @@ impl Workspace {
             open_many_cold: self.open_many_cold,
         };
         if let Err(e) = crate::app_settings::save(&s) {
-            self.banner = Some(format!("Couldn't save preferences: {e}"));
+            self.banner = Some(format!("无法保存设置：{e}"));
         }
     }
 
@@ -6497,35 +6504,35 @@ impl Workspace {
                 if term
                     .is_none_or(|t| !t.panes.iter().any(|p| p.view.read(cx).link().is_down())) =>
             {
-                Some("No dropped connection in this tab")
+                Some("此标签页没有已断开的连接")
             }
             "a-split-r" | "a-split-d" | "a-find" | "a-clear" | "a-zoom-in" | "a-zoom-out"
             | "a-zoom-0" | "a-log" | "a-notes"
                 if term.is_none() =>
             {
                 if matches!(self.tabs.get(self.active), Some(Tab::Cold(_))) {
-                    Some("This tab is not connected")
+                    Some("此标签页尚未连接")
                 } else {
-                    Some("Needs a terminal tab")
+                    Some("需要终端标签页")
                 }
             }
             "a-connect-cold" if self.cold_summary(cx).eligible.is_empty() => {
-                Some("No tab waiting to connect can connect in bulk")
+                Some("没有可批量连接的待连接标签页")
             }
             "a-save-template" if self.snapshot(false, cx).tabs.is_empty() => {
-                Some("No session tabs to save")
+                Some("没有可保存的会话标签页")
             }
-            "a-xquartz" if !crate::platform::IS_MAC => Some("XQuartz is for macOS"),
-            "a-xquartz" if term.is_none() => Some("Needs a terminal tab"),
+            "a-xquartz" if !crate::platform::IS_MAC => Some("XQuartz 仅适用于 macOS"),
+            "a-xquartz" if term.is_none() => Some("需要终端标签页"),
             "a-layout" | "a-size-eq" | "a-next" | "a-prev" | "a-multi"
                 if term.is_none_or(|t| t.panes.len() < 2) =>
             {
-                Some("Needs a split terminal tab (two panes or more)")
+                Some("需要已分屏的终端标签页（至少两个窗格）")
             }
             "a-edit" | "a-dup" | "a-actions"
                 if self.selected.as_deref().is_none_or(|s| s == "local") =>
             {
-                Some("Select a saved session first")
+                Some("请先选择已保存的会话")
             }
             // APP_REVIEW_R1 #11: Files needs a focused SSH pane; an open panel can still be closed.
             "a-files" if self.focused_ssh_target(cx).is_none() && !self.dock_visible(cx) => {
@@ -6592,10 +6599,7 @@ impl Workspace {
     ) {
         self.menu = None;
         let Some((cred, label)) = self.session_password(id) else {
-            self.banner = Some(
-                "This session has no saved password to change (or it lives in a password manager)."
-                    .into(),
-            );
+            self.banner = Some("此会话没有可修改的已保存密码，或密码由密码管理器保存。".into());
             cx.notify();
             return;
         };
@@ -6758,7 +6762,7 @@ impl Workspace {
                                 Self::menu_item(
                                     "m-open-sel",
                                     "",
-                                    format!("Open {n} selected"),
+                                    format!("打开所选 {n} 项"),
                                     false,
                                 ),
                                 "o",
@@ -6775,7 +6779,7 @@ impl Workspace {
                 items = items
                     .child(
                         sidebar_tree::with_access_key(
-                            Self::menu_item("m-connect", "", "Connect".into(), false),
+                            Self::menu_item("m-connect", "", "连接".into(), false),
                             "c",
                         )
                         .on_click(cx.listener(move |ws, _, window, cx| {
@@ -6785,7 +6789,7 @@ impl Workspace {
                     )
                     .child(
                         sidebar_tree::with_access_key(
-                            Self::menu_item("m-new-tab", "", "Connect in a new tab".into(), false),
+                            Self::menu_item("m-new-tab", "", "在新标签页中连接".into(), false),
                             "t",
                         )
                         .on_click(cx.listener(move |ws, _, window, cx| {
@@ -6800,9 +6804,9 @@ impl Workspace {
                                 "m-edit",
                                 "",
                                 if read_only {
-                                    "Copy to saved sessions…".into()
+                                    "复制到已保存的会话…".into()
                                 } else {
-                                    "Edit…".into()
+                                    "编辑…".into()
                                 },
                                 false,
                             ),
@@ -6822,7 +6826,7 @@ impl Workspace {
                             Self::menu_item(
                                 "m-change-password",
                                 "",
-                                "Change saved password\u{2026}".into(),
+                                "修改已保存的密码…".into(),
                                 false,
                             ),
                             "p",
@@ -6837,21 +6841,20 @@ impl Workspace {
                 }
                 if e.kind == Kind::Ssh {
                     items = items.child(
-                        Self::menu_item("m-copy", "", "Copy as ssh command".into(), false)
-                            .on_click(cx.listener(move |ws, _, _, cx| {
+                        Self::menu_item("m-copy", "", "复制为 ssh 命令".into(), false).on_click(
+                            cx.listener(move |ws, _, _, cx| {
                                 match target_of(&e3) {
                                     Ok(t) => {
                                         cx.write_to_clipboard(gpui::ClipboardItem::new_string(
                                             connect::display_command(&t),
                                         ))
                                     }
-                                    Err(m) => {
-                                        ws.banner = Some(format!("Can't copy the ssh command: {m}"))
-                                    }
+                                    Err(m) => ws.banner = Some(format!("无法复制 ssh 命令：{m}")),
                                 }
                                 ws.menu = None;
                                 cx.notify();
-                            })),
+                            }),
+                        ),
                     );
                 }
                 if !read_only {
@@ -6863,9 +6866,9 @@ impl Workspace {
                             "m-fav",
                             "",
                             if fav {
-                                "Remove from favorites".into()
+                                "取消收藏".into()
                             } else {
-                                "Add to favorites".into()
+                                "添加到收藏".into()
                             },
                             false,
                         )
@@ -6876,16 +6879,14 @@ impl Workspace {
                     );
                     items = items
                         .child(
-                            Self::menu_item("m-dup", "", "Duplicate".into(), false).on_click(
+                            Self::menu_item("m-dup", "", "复制会话".into(), false).on_click(
                                 cx.listener(move |ws, _, _, cx| {
                                     ws.menu = None;
                                     if let Some(store) = ws.store.as_mut() {
                                         match store.duplicate(&id1) {
                                             Ok(Some(new)) => ws.selected = Some(new),
                                             Ok(None) => {}
-                                            Err(e) => {
-                                                ws.banner = Some(format!("Couldn't duplicate: {e}"))
-                                            }
+                                            Err(e) => ws.banner = Some(format!("无法复制：{e}")),
                                         }
                                     }
                                     cx.notify();
@@ -6897,11 +6898,11 @@ impl Workspace {
                             Some(why) => sidebar_tree::menu_disabled(
                                 "m-rename",
                                 "gear",
-                                "Rename".into(),
+                                "重命名".into(),
                                 why,
                             ),
                             None => sidebar_tree::with_access_key(
-                                Self::menu_item("m-rename", "", "Rename".into(), false),
+                                Self::menu_item("m-rename", "", "重命名".into(), false),
                                 "r",
                             )
                             .on_click(cx.listener(move |ws, _, window, cx| {
@@ -6913,11 +6914,11 @@ impl Workspace {
                             Some(why) => sidebar_tree::menu_disabled(
                                 "m-move",
                                 "arrow-right",
-                                "Move to…".into(),
+                                "移动到…".into(),
                                 why,
                             ),
                             None => sidebar_tree::with_access_key(
-                                Self::menu_item("m-move", "arrow-right", "Move to…".into(), false),
+                                Self::menu_item("m-move", "arrow-right", "移动到…".into(), false),
                                 "m",
                             )
                             .on_click(cx.listener(move |ws, _, window, cx| {
@@ -6929,11 +6930,11 @@ impl Workspace {
                             Some(why) => sidebar_tree::menu_disabled(
                                 "m-delete",
                                 "trash",
-                                "Delete…".into(),
+                                "删除…".into(),
                                 why,
                             ),
                             None => sidebar_tree::with_access_key(
-                                Self::menu_item("m-delete", "trash", "Delete…".into(), true),
+                                Self::menu_item("m-delete", "trash", "删除…".into(), true),
                                 "d",
                             )
                             .on_click(cx.listener(move |ws, _, window, cx| {
@@ -6950,7 +6951,7 @@ impl Workspace {
                 let which = *which;
                 let name = crate::palette::MENUS.get(which).copied().unwrap_or("");
                 // Pane-scoped commands act on the focused pane: say which one (DES-006 Q7).
-                if name == "Pane"
+                if name == "窗格"
                     && let Some(Tab::Terminal(t)) = self.tabs.get(self.active)
                 {
                     items = items.child(
@@ -6960,7 +6961,7 @@ impl Workspace {
                             .pb_1()
                             .text_size(px(size::CAPTION))
                             .text_color(c(color::TEXT_TERTIARY))
-                            .child(format!("Pane: {}", t.pane().view.read(cx).title())),
+                            .child(format!("窗格：{}", t.pane().view.read(cx).title())),
                     );
                 }
                 for cmd in crate::palette::commands()
@@ -7027,13 +7028,13 @@ impl Workspace {
                         .text_size(px(size::UI_SECONDARY))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child("Appearance"),
+                        .child("外观"),
                 );
                 for (id, ic, label) in [
-                    ("a-theme-system", "monitor", "System"),
-                    ("a-theme-dark", "moon", "Dark"),
-                    ("a-theme-light", "sun", "Light"),
-                    ("a-theme-hc", "contrast", "High contrast"),
+                    ("a-theme-system", "monitor", "跟随系统"),
+                    ("a-theme-dark", "moon", "深色"),
+                    ("a-theme-light", "sun", "浅色"),
+                    ("a-theme-hc", "contrast", "高对比度"),
                 ] {
                     let Some(cmd) = crate::palette::commands().into_iter().find(|c| c.id == id)
                     else {
@@ -7112,7 +7113,7 @@ impl Workspace {
                             .py_1()
                             .text_size(px(size::CAPTION))
                             .text_color(c(color::TEXT_TERTIARY))
-                            .child("Passwords are never imported."),
+                            .child("不会导入密码。"),
                     );
             }
             MenuTarget::Folder(path) => {
@@ -7195,7 +7196,7 @@ impl Workspace {
                     })
                     .when(excluded, |d| {
                         d.child(div().absolute().bottom(px(6.0)).right(px(8.0)).child(plate(
-                            "NOT RECEIVING · PROD".into(),
+                            "不接收输入 · 生产环境".into(),
                             color::PROD,
                             false,
                         )))
@@ -7226,17 +7227,15 @@ impl Workspace {
                 div()
                     .flex_1()
                     .font_weight(FontWeight::SEMIBOLD)
-                    .child(format!(
-                        "MULTI-INPUT: typing goes to {receiving} of {n} panes"
-                    )),
+                    .child(format!("同步输入：将输入发送到 {receiving} / {n} 个窗格")),
             )
             .when(prod > 0, |d| {
                 let label = if t.broadcast_prod {
-                    format!("PROD included ({prod}) · exclude")
+                    format!("已包含 {prod} 个生产窗格 · 排除")
                 } else if armed {
-                    format!("Click again to include {prod} PROD pane(s)")
+                    format!("再次点击以包含 {prod} 个生产窗格")
                 } else {
-                    format!("{prod} PROD pane(s) excluded · include…")
+                    format!("已排除 {prod} 个生产窗格 · 包含…")
                 };
                 d.child(
                     div()
@@ -7272,7 +7271,7 @@ impl Workspace {
                         ws.toggle_broadcast(cx);
                         ws.refocus_active(window, cx);
                     }))
-                    .child("Stop"),
+                    .child("停止"),
             );
         div()
             .size_full()
@@ -7292,7 +7291,7 @@ impl Workspace {
     /// The open-tab list (APP_REVIEW_R1 #6): the palette restricted to open tabs, every one of them in tab-bar
     /// order, the current tab selected. Enter or a click switches to the tab; Esc closes it.
     fn open_tab_list(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.open_palette_with("Filter open tabs", "", window, cx);
+        self.open_palette_with("筛选已打开的标签页", "", window, cx);
         let current = self
             .tab_list_rows(cx)
             .iter()
@@ -7466,7 +7465,7 @@ impl Workspace {
                     if save {
                         match self.save_target(&target) {
                             Ok(id) => session = Some(id),
-                            Err(e) => self.banner = Some(format!("Couldn't save the session: {e}")),
+                            Err(e) => self.banner = Some(format!("无法保存会话：{e}")),
                         }
                     }
                     self.open_ssh(target, session, window, cx);
@@ -7557,7 +7556,7 @@ impl Workspace {
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::TEXT_SECONDARY))
                     .child(icon("warning", 16.0, color::WARN))
-                    .child(format!("Can't connect: {e}")),
+                    .child(format!("无法连接：{e}")),
             );
         }
         let first = p.selected.unwrap_or(0).saturating_sub(VISIBLE - 1);
@@ -7616,9 +7615,7 @@ impl Workspace {
                         }
                         None => continue,
                     },
-                    PaletteItem::Connect(t) => {
-                        ("bolt", format!("Connect to {t}"), String::new(), None)
-                    }
+                    PaletteItem::Connect(t) => ("bolt", format!("连接到 {t}"), String::new(), None),
                     // R1 Q8: the row says what Enter does and how much.
                     PaletteItem::Workspace(id) | PaletteItem::Template(id) => {
                         match self
@@ -7723,18 +7720,18 @@ impl Workspace {
                     .py_2()
                     .text_color(c(color::TEXT_TERTIARY))
                     .child(if p.tabs_only {
-                        "No open tab matches."
+                        "没有匹配的已打开标签页。"
                     } else {
-                        "Nothing matches. Type user@host to connect."
+                        "没有匹配结果，可输入 user@host 连接。"
                     }),
             );
         }
         // R3 P3/P8: hints say only what the keys do now, capitalised like the status bar.
         let mut hints = div().flex().items_center().gap_3();
         match selected.map(|(_, it)| it) {
-            None => hints = hints.child(hint(&["↓"], "Choose")),
+            None => hints = hints.child(hint(&["↓"], "选择")),
             Some(it) => {
-                hints = hints.child(hint(&["↑", "↓"], "Choose"));
+                hints = hints.child(hint(&["↑", "↓"], "选择"));
                 hints = match it {
                     // DES-007 §5.13: say it when Enter would connect to production.
                     PaletteItem::Host(_) if prod_highlighted => hints.child(
@@ -7747,25 +7744,25 @@ impl Workspace {
                                 div()
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::PROD_TEXT))
-                                    .child("Connect to PROD"),
+                                    .child("连接生产环境"),
                             ),
                     ),
-                    PaletteItem::Host(_) | PaletteItem::Tab(_) => hints.child(hint(&["↩"], "Open")),
-                    PaletteItem::Command(_) => hints.child(hint(&["↩"], "Run")),
-                    PaletteItem::Connect(_) => hints.child(hint(&["↩"], "Connect")),
+                    PaletteItem::Host(_) | PaletteItem::Tab(_) => hints.child(hint(&["↩"], "打开")),
+                    PaletteItem::Command(_) => hints.child(hint(&["↩"], "运行")),
+                    PaletteItem::Connect(_) => hints.child(hint(&["↩"], "连接")),
                     PaletteItem::Workspace(_) | PaletteItem::Template(_) => {
-                        hints.child(hint(&["↩"], "Add its tabs, not connected"))
+                        hints.child(hint(&["↩"], "添加标签页，暂不连接"))
                     }
                 };
                 hints = match it {
-                    PaletteItem::Host(_) => hints.child(hint(&["⇧", "↩"], "New tab")),
+                    PaletteItem::Host(_) => hints.child(hint(&["⇧", "↩"], "新建标签页")),
                     PaletteItem::Connect(_) => hints.child(hint(
                         crate::platform::keys(&["⌘", "↩"], &["Ctrl", "↩"]),
-                        "Save and connect",
+                        "保存并连接",
                     )),
                     _ => hints,
                 };
-                hints = hints.child(hint(&["esc"], "Close"));
+                hints = hints.child(hint(&["esc"], "关闭"));
             }
         }
         let vh = f32::from(window.viewport_size().height);
@@ -7836,7 +7833,7 @@ impl Workspace {
                                         div()
                                             .ml_auto()
                                             .text_color(c(color::TEXT_TERTIARY))
-                                            .child(format!("{shown} of {total}")),
+                                            .child(format!("{shown} / {total}")),
                                     )
                                 }),
                         ),
@@ -8039,7 +8036,7 @@ impl Workspace {
             view.update(cx, |v, cx| {
                 v.rebind_safety(true, env, cx);
                 v.reconnect_failed(
-                    "this session is now marked PROD; press Reconnect again to confirm".into(),
+                    "此会话现已标记为生产环境，请再次点击“重新连接”以确认".into(),
                     cx,
                 );
             });
@@ -8131,7 +8128,7 @@ impl Workspace {
     /// reconnect on the second (or on R in the pane), like PROD multi-input.
     fn reconnect_dropped(&mut self, cx: &mut Context<Self>) {
         let Some(Tab::Terminal(t)) = self.tabs.get(self.active) else {
-            self.banner = Some("Open a terminal tab first.".into());
+            self.banner = Some("请先打开终端标签页。".into());
             cx.notify();
             return;
         };
@@ -8142,7 +8139,7 @@ impl Workspace {
             .map(|p| p.view.clone())
             .collect();
         if down.is_empty() {
-            self.info = Some("No dropped sessions in this tab.".into());
+            self.info = Some("此标签页没有已断开的会话。".into());
             cx.notify();
             return;
         }
@@ -8469,13 +8466,10 @@ mod tests {
     fn the_crash_note_names_the_report_and_says_nothing_was_sent() {
         let p = std::path::Path::new("/data/logs/crash-reports/crash-20261202T101112Z-1-0.txt");
         let t = super::crash_text(p);
-        assert!(
-            t.starts_with("MyXterm closed unexpectedly last time."),
-            "{t}"
-        );
+        assert!(t.starts_with("MyXterm 中文版 上次意外退出。"), "{t}");
         assert!(t.contains("crash-20261202T101112Z-1-0.txt"));
-        assert!(t.contains("on this computer"));
-        assert!(t.ends_with("Nothing was sent anywhere."));
+        assert!(t.contains("保存在本机"));
+        assert!(t.ends_with("未向外部发送任何内容。"));
     }
 
     #[test]
@@ -8589,7 +8583,7 @@ mod tests {
         }
         assert!(matches!(
             assign_credential(&mut sessions, "missing", &cred),
-            Err(e) if e.contains("no longer exists")
+            Err(e) if e.contains("已不存在")
         ));
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -8707,7 +8701,7 @@ mod tests {
                 "{n} is not embedded"
             );
         }
-        assert_eq!(kind_note(Telnet), Some("Telnet · not encrypted"));
+        assert_eq!(kind_note(Telnet), Some("Telnet · 未加密"));
         assert_eq!(kind_note(Ssh), None);
     }
 

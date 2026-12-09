@@ -22,7 +22,7 @@ use gpui::{
 /// What the editor says when the first field is empty.
 pub(crate) const EMPTY: &str = "Type the new password.";
 /// What it says when the two entries differ.
-pub(crate) const MISMATCH: &str = "The two entries don't match. Type them again.";
+pub(crate) const MISMATCH: &str = "两次输入不一致，请重新输入。";
 
 /// The two masked fields of a password change.
 pub(crate) struct PasswordFields {
@@ -34,7 +34,7 @@ impl PasswordFields {
     pub(crate) fn new<T: 'static>(cx: &mut Context<T>) -> PasswordFields {
         PasswordFields {
             secret: cx.new(|cx| SecureInput::new("new password", cx)),
-            again: cx.new(|cx| SecureInput::new("type it again", cx)),
+            again: cx.new(|cx| SecureInput::new("再次输入", cx)),
         }
     }
 
@@ -374,7 +374,7 @@ impl Render for PasswordSheet {
             .justify_end()
             .gap_2()
             .child(
-                Workspace::button("pw-sheet-cancel", "", "Cancel", false)
+                Workspace::button("pw-sheet-cancel", "", "取消", false)
                     .track_focus(&self.cancel_focus)
                     .on_click(cx.listener(|this, _, _, cx| this.close(cx))),
             )
@@ -383,9 +383,9 @@ impl Render for PasswordSheet {
                     "pw-sheet-save",
                     "lock",
                     if busy {
-                        "Saving\u{2026}"
+                        "正在保存…"
                     } else {
-                        "Save new password"
+                        "保存新密码"
                     },
                     true,
                 )
@@ -494,10 +494,8 @@ mod tests {
 
     #[test]
     fn messages_name_the_credential_and_never_a_secret() {
-        let t = saved_text("ops@db1", "macOS Keychain");
-        assert!(
-            t.contains("ops@db1") && t.contains("macOS Keychain") && t.contains("Every session")
-        );
+        let t = saved_text("ops@db1", "macOS 钥匙串");
+        assert!(t.contains("ops@db1") && t.contains("macOS 钥匙串") && t.contains("Every session"));
         assert!(not_saved_text("keychain locked").contains("old password is still stored"));
     }
 }

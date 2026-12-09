@@ -208,7 +208,7 @@ impl Workspace {
             self.tree.index_of = Some(index_key);
         }
         let f = self.filter.trim().to_lowercase();
-        let local = f.is_empty() || "local terminal".contains(&f) || shell_name().contains(&f);
+        let local = f.is_empty() || "本地终端".contains(&f) || shell_name().contains(&f);
         let new_in = match self.tree.edit.as_ref().map(|e| &e.target) {
             Some(EditTarget::NewFolder(p)) => Some(p.clone()),
             _ => None,
@@ -890,7 +890,7 @@ impl Workspace {
                                 .items_center()
                                 .gap_3()
                                 .child(
-                                    Self::button("tree-confirm-cancel", "", "Cancel", false)
+                                    Self::button("tree-confirm-cancel", "", "取消", false)
                                         .when(!on, |d| d.shadow(theme::focus_ring()))
                                         .on_click(cx.listener(|ws, _, window, cx| {
                                             ws.close_confirm(false, window, cx)
@@ -1031,9 +1031,9 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> gpui::AnyElement {
         let label = match g {
-            Group::Local => "Local",
-            Group::Favorites => "Favorites",
-            Group::Saved => "Saved",
+            Group::Local => "本地",
+            Group::Favorites => "收藏",
+            Group::Saved => "已保存",
             Group::SshConfig => "~/.ssh/config",
         };
         let _ = cx;
@@ -1497,7 +1497,7 @@ fn plural(n: usize, one: &str, many: &str) -> String {
 /// A folder path for messages ("the top level" for the root).
 fn place(path: &[String]) -> String {
     if path.is_empty() {
-        "the top level".into()
+        "顶层".into()
     } else {
         path.join(" / ")
     }
@@ -1507,10 +1507,10 @@ impl Workspace {
     /// Why the tree can't be changed right now (mutation items show this and stay disabled), or `None`.
     pub(super) fn tree_lock_reason(&self) -> Option<&'static str> {
         match &self.store {
-            None => Some("Saved sessions are unavailable"),
-            Some(s) if s.read_only() => Some("Saved by a newer MyXterm: read-only here"),
-            Some(s) if s.locked().is_some() => Some("The portable data folder is read-only"),
-            Some(_) if self.tree.locked => Some("The session tree is locked (Settings › Hosts)"),
+            None => Some("已保存的会话当前不可用"),
+            Some(s) if s.read_only() => Some("由更高版本的 MyXterm 保存，当前仅可读取"),
+            Some(s) if s.locked().is_some() => Some("便携数据文件夹为只读"),
+            Some(_) if self.tree.locked => Some("会话树已锁定，可在“设置 → 主机”中解锁"),
             Some(_) => None,
         }
     }
@@ -1645,7 +1645,7 @@ impl Workspace {
         if !self.filter.is_empty() {
             self.set_filter(String::new(), cx);
         }
-        self.begin_edit(EditTarget::NewFolder(parent), "New folder", window, cx);
+        self.begin_edit(EditTarget::NewFolder(parent), "新建文件夹", window, cx);
     }
 
     /// F2: rename the cursor's folder or saved session inline.
@@ -1684,8 +1684,8 @@ impl Workspace {
     ) {
         self.menu = None;
         let placeholder = match target {
-            EditTarget::RenameSession(_) => "Session name",
-            _ => "Folder name",
+            EditTarget::RenameSession(_) => "会话名称",
+            _ => "文件夹名称",
         };
         let max = if matches!(target, EditTarget::RenameSession(_)) {
             128
@@ -2013,12 +2013,9 @@ impl Workspace {
             return self.run_delete(action, cx);
         }
         let title = if one_folder {
-            format!(
-                "Delete {label} and its {}?",
-                plural(n, "session", "sessions")
-            )
+            format!("删除 {label} 及其 {}？", plural(n, "session", "sessions"))
         } else {
-            format!("Delete {label}?")
+            format!("删除 {label}？")
         };
         let mut lines = Vec::new();
         if subfolders > 0 {
@@ -2058,9 +2055,9 @@ impl Workspace {
                 lines,
                 prod,
                 button: if n == 1 {
-                    "Delete 1 session".into()
+                    "删除 1 个会话".into()
                 } else {
-                    format!("Delete {n} sessions")
+                    format!("删除 {n} 个会话")
                 },
                 action,
                 on_confirm: false,
@@ -2194,7 +2191,7 @@ impl Workspace {
             .child(entry(
                 "f-new",
                 "plus",
-                "New session here…".into(),
+                "在此新建会话…".into(),
                 "s",
                 false,
                 false,
@@ -2203,7 +2200,7 @@ impl Workspace {
             .child(entry(
                 "f-sub",
                 "folder-plus",
-                "New subfolder".into(),
+                "新建子文件夹".into(),
                 "n",
                 false,
                 true,
@@ -2212,7 +2209,7 @@ impl Workspace {
             .child(entry(
                 "f-open",
                 "plug",
-                format!("Open all ({n})"),
+                format!("全部打开（{n}）"),
                 "o",
                 false,
                 false,
@@ -2222,7 +2219,7 @@ impl Workspace {
             .child(entry(
                 "f-run",
                 "server",
-                format!("Run command on {n} hosts\u{2026}"),
+                format!("在 {n} 台主机上运行命令…"),
                 "x",
                 false,
                 false,
@@ -2232,7 +2229,7 @@ impl Workspace {
             .child(entry(
                 "f-move",
                 "arrow-right",
-                "Move to…".into(),
+                "移动到…".into(),
                 "m",
                 false,
                 true,
@@ -2241,7 +2238,7 @@ impl Workspace {
             .child(entry(
                 "f-rename",
                 "gear",
-                "Rename".into(),
+                "重命名".into(),
                 "r",
                 false,
                 true,
@@ -2250,7 +2247,7 @@ impl Workspace {
             .child(entry(
                 "f-ungroup",
                 "folder",
-                "Ungroup".into(),
+                "取消分组".into(),
                 "u",
                 false,
                 true,
@@ -2260,7 +2257,7 @@ impl Workspace {
             .child(entry(
                 "f-delete",
                 "trash",
-                "Delete folder…".into(),
+                "删除文件夹…".into(),
                 "d",
                 true,
                 true,
@@ -2592,7 +2589,7 @@ impl Workspace {
     ) -> bool {
         let (sessions, folders) = self.payload(keys);
         if folders.iter().any(|f| to.starts_with(f)) {
-            self.banner = Some("Can't move a folder into itself or one of its sub-folders.".into());
+            self.banner = Some("不能将文件夹移入自身或其子文件夹。".into());
             cx.notify();
             return false;
         }
@@ -2941,7 +2938,7 @@ impl Workspace {
             .map(|i| self.row_anchor(i, window))
             .unwrap_or_else(|| gpui::point(px(sidebar_w(window) - 40.0), px(120.0)));
         let input = cx.new(|cx| {
-            TextInput::new("Folder (type a new path to create it)", "", cx)
+            TextInput::new("文件夹（输入新路径可创建文件夹）", "", cx)
                 .bare()
                 .max_len(256)
         });
@@ -2976,7 +2973,7 @@ impl Workspace {
             .map(str::to_string)
             .collect();
         let mut items = Vec::new();
-        if w.is_empty() || "top level".contains(&text.trim().to_lowercase()) {
+        if w.is_empty() || "顶层".contains(&text.trim().to_lowercase()) {
             items.push(PickItem::Top);
         }
         let mut folders: Vec<&st::Folder> = self
@@ -3137,7 +3134,7 @@ impl Workspace {
                                 .pt_1()
                                 .text_size(px(size::CAPTION))
                                 .text_color(c(color::TEXT_TERTIARY))
-                                .child(format!("Move {what} to…")),
+                                .child(format!("将 {what} 移动到…")),
                         )
                         .child(
                             div()
@@ -3190,7 +3187,7 @@ impl Workspace {
         };
         let on = p.cursor == i;
         let (icon_name, label, count) = match item {
-            PickItem::Top => ("home", "Top level".to_string(), None),
+            PickItem::Top => ("home", "顶层".to_string(), None),
             PickItem::Folder(path) => (
                 "folder",
                 path.join(" / "),
@@ -3198,7 +3195,7 @@ impl Workspace {
             ),
             PickItem::Create(path) => (
                 "folder-plus",
-                format!("Create folder \u{201c}{}\u{201d} here", path.join(" / ")),
+                format!("在此创建文件夹“{}”", path.join(" / ")),
                 None,
             ),
         };
@@ -3243,9 +3240,9 @@ impl Workspace {
         self.tree.cut.clear();
         self.save_settings();
         self.info = Some(if self.tree.locked {
-            "Session tree locked: no dragging, renaming or deleting.".into()
+            "会话树已锁定，禁止拖动、重命名和删除。".into()
         } else {
-            "Session tree unlocked.".into()
+            "会话树已解锁。".into()
         });
         cx.notify();
     }

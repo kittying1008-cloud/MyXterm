@@ -305,8 +305,7 @@ pub fn split_domain(user: &str) -> (String, String) {
 pub(crate) fn tab_supported(entry: &Entry) -> Result<(), String> {
     if entry.desktop.tunnel_via.is_some() {
         return Err(format!(
-            "\u{201c}{}\u{201d} goes through an SSH tunnel, which RDP in a tab doesn't support yet: opened in the \
-             system client instead.",
+            "“{}”通过 SSH 隧道连接，标签页内的 RDP 暂不支持；已改用系统客户端打开。",
             entry.name
         ));
     }
@@ -590,7 +589,7 @@ pub(crate) fn assign_credential(
     let mut e = store
         .get(session)
         .cloned()
-        .ok_or_else(|| "the session no longer exists".to_string())?;
+        .ok_or_else(|| "此会话已不存在".to_string())?;
     e.credential = Some(credential.to_string());
     store.update(e).map(|_| ()).map_err(|e| e.to_string())
 }
@@ -979,7 +978,7 @@ impl RdpView {
             .unwrap_or_default();
         let user =
             cx.new(|cx| TextInput::new("User name (DOMAIN\\user or user@domain)", &user_value, cx));
-        let password = cx.new(|cx| SecureInput::new("Password", cx));
+        let password = cx.new(|cx| SecureInput::new("密码", cx));
         let focus = cx.focus_handle();
         let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
         let wake_task = cx.spawn(async move |this, cx| {
@@ -1389,7 +1388,7 @@ impl RdpView {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Save here".into()),
+            prompt: Some("保存到此处".into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(mut paths))) = rx.await else {
@@ -2514,7 +2513,7 @@ impl RdpView {
                 self.pending_remember = None;
                 self.end_attempt();
                 self.phase = Phase::Ended {
-                    text: "Disconnected.".into(),
+                    text: "连接已断开。".into(),
                     error: false,
                     summary: None,
                 };
@@ -2692,7 +2691,7 @@ impl RdpView {
                 Update::Event(Event::Closed { reason }) => {
                     self.phase = Phase::Ended {
                         text: if reason.is_empty() {
-                            "Disconnected.".into()
+                            "连接已断开。".into()
                         } else {
                             format!("Disconnected: {reason}.")
                         },
@@ -2761,7 +2760,7 @@ impl RdpView {
                 Update::Exited(why) => {
                     if self.is_live() {
                         self.phase = Phase::Ended {
-                            text: why.clone().unwrap_or_else(|| "Disconnected.".into()),
+                            text: why.clone().unwrap_or_else(|| "连接已断开。".into()),
                             error: why.is_some(),
                             summary: None,
                         };
@@ -3032,7 +3031,7 @@ fn tile_image(fb: &myxterm_rdp::Framebuffer, r: Rect) -> Option<Arc<RenderImage>
 
 fn stage_text(s: Stage) -> &'static str {
     match s {
-        Stage::Connecting => "Connecting…",
+        Stage::Connecting => "正在连接…",
         Stage::Tls => "Checking the server's certificate…",
         Stage::Authenticating => "Signing in (Network Level Authentication)…",
         Stage::Negotiating => "Setting up the desktop…",
@@ -3238,7 +3237,7 @@ impl RdpView {
                             )),
                         )
                         .child(
-                            strip_button("rdp-disconnect", "Disconnect")
+                            strip_button("rdp-disconnect", "断开连接")
                                 .on_click(cx.listener(|this, _, _, cx| this.disconnect(cx))),
                         )
                     }),
@@ -3288,7 +3287,7 @@ impl RdpView {
                     .child(text),
             )
             .child(
-                strip_button("rdp-notice-dismiss", "Dismiss").on_click(cx.listener(
+                strip_button("rdp-notice-dismiss", "关闭提示").on_click(cx.listener(
                     |this, _, _, cx| {
                         this.notice = None;
                         cx.notify();
@@ -3498,7 +3497,7 @@ impl RdpView {
                 .gap_2()
                 .when(tunnel.is_none(), |d| {
                     d.child(
-                        crate::workspace::Workspace::button("rdp-connect", "plug", "Connect", true)
+                        crate::workspace::Workspace::button("rdp-connect", "plug", "连接", true)
                             .track_focus(&self.card_focus.connect)
                             .on_click(cx.listener(|this, _, window, cx| this.connect(window, cx))),
                     )
@@ -3597,7 +3596,7 @@ impl RdpView {
                         .on_click(cx.listener(|this, _, _, cx| this.trust(cx))),
                     )
                     .child(
-                        crate::workspace::Workspace::button("rdp-trust-cancel", "", "Cancel", false)
+                        crate::workspace::Workspace::button("rdp-trust-cancel", "", "取消", false)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.phase = Phase::Card;
                                 cx.notify();
@@ -3690,7 +3689,7 @@ impl RdpView {
             );
         }
         buttons = buttons.child(
-            crate::workspace::Workspace::button("rdp-tls-cancel", "", "Cancel", false)
+            crate::workspace::Workspace::button("rdp-tls-cancel", "", "取消", false)
                 .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
         );
         let title = if downgrade {
@@ -3735,7 +3734,7 @@ impl RdpView {
                 color::TEXT_TERTIARY,
             ))
             .child(
-                crate::workspace::Workspace::button("rdp-changed-back", "", "Back", false).on_click(
+                crate::workspace::Workspace::button("rdp-changed-back", "", "返回", false).on_click(
                     cx.listener(|this, _, _, cx| {
                         this.phase = Phase::Card;
                         cx.notify();
@@ -3752,7 +3751,7 @@ impl RdpView {
             .gap_2()
             .child(Self::note(stage_text(s), color::TEXT_SECONDARY))
             .child(
-                crate::workspace::Workspace::button("rdp-cancel", "", "Cancel", false)
+                crate::workspace::Workspace::button("rdp-cancel", "", "取消", false)
                     .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
             );
         self.card_frame(format!("Remote Desktop · {}", self.address()), body)
@@ -3779,7 +3778,7 @@ impl RdpView {
                     .child(
                         crate::workspace::focusable(div().id("rdp-details"))
                             .role(Role::Button)
-                            .aria_label(if open { "Hide details" } else { "Details" })
+                            .aria_label(if open { "Hide details" } else { "详情" })
                             .aria_expanded(open)
                             .flex()
                             .items_center()
@@ -3809,7 +3808,7 @@ impl RdpView {
         let reconnect = crate::workspace::Workspace::button(
             "rdp-reconnect",
             "refresh",
-            "Reconnect",
+            "重新连接",
             !system_first,
         )
         .on_click(cx.listener(|this, _, _, cx| {
@@ -4907,7 +4906,7 @@ mod tests {
         assert!(tab_supported(&e).is_ok());
         e.desktop.tunnel_via = Some("s-bastion".into());
         let err = tab_supported(&e).unwrap_err();
-        assert!(err.contains("system client"), "{err}");
+        assert!(err.contains("系统客户端"), "{err}");
     }
 
     #[test]

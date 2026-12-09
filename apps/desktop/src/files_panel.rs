@@ -573,15 +573,11 @@ pub(crate) fn nav_key(key: &str, shift: bool) -> NavKey {
 /// takes it from the terminal), so otherwise the hint says how to get them (S8.05).
 pub(crate) fn card_hint_text(prod: bool, keys_here: bool) -> &'static str {
     match (keys_here, prod) {
-        (false, _) => {
-            "Click the card (or the file list) to answer from the keyboard; Esc is the safe choice."
-        }
+        (false, _) => "点击提示卡片或文件列表后可使用键盘操作；按 Esc 取消。",
         (true, true) => {
-            "Tab to choose, Enter or Space to press; destructive buttons need a second press on PROD. Esc is the safe choice."
+            "按 Tab 选择，按 Enter 或空格执行；生产环境中的破坏性操作需要再次确认。按 Esc 取消。"
         }
-        (true, false) => {
-            "Tab or arrows to choose, Enter or Space to press, Esc is the safe choice."
-        }
+        (true, false) => "按 Tab 或方向键选择，按 Enter 或空格执行，按 Esc 取消。",
     }
 }
 
@@ -918,7 +914,7 @@ impl FilesPanel {
                     let name = path.rsplit('/').next().unwrap_or_default().to_string();
                     self.start_download(path, name, size, cx);
                 } else {
-                    self.notice = Some(format!("{path} is a file, not a folder"));
+                    self.notice = Some(format!("{path} 是文件，不能作为文件夹打开"));
                 }
             }
             ConnEvent::OperationFailed {
@@ -1243,7 +1239,9 @@ impl FilesPanel {
                     self.rename = None;
                     window.focus(&self.list_focus, cx);
                 } else if join_remote(&self.list.path, &to).is_none() {
-                    self.notice = Some(format!("“{to}” isn't a valid name (no “/”, “.” or “..”)"));
+                    self.notice = Some(format!(
+                        "名称“{to}”无效，不允许包含“/”，也不能使用“.”或“..”"
+                    ));
                 } else {
                     self.reselect = Some(to.clone());
                     self.operate(Op::Rename { from, to }, cx);
@@ -1361,9 +1359,7 @@ impl FilesPanel {
                 self.chmod = None;
                 window.focus(&self.nav.focus, cx);
             }
-            None => {
-                self.notice = Some("Permissions are 3 or 4 octal digits, like 644 or 0755".into())
-            }
+            None => self.notice = Some("权限需填写 3 或 4 位八进制数字，例如 644 或 0755".into()),
         }
     }
 
@@ -1406,7 +1402,7 @@ impl FilesPanel {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Upload".into()),
+            prompt: Some("上传".into()),
         });
         let remote_dir = self.list.path.clone();
         cx.spawn(async move |this, cx| {
@@ -1487,7 +1483,7 @@ impl FilesPanel {
                     window.focus(&self.list_focus, cx);
                 } else if join_remote(&self.list.path, &name).is_none() {
                     self.notice = Some(format!(
-                        "“{name}” isn't a valid folder name (no “/”, “.” or “..”)"
+                        "文件夹名称“{name}”无效，不允许包含“/”，也不能使用“.”或“..”"
                     ));
                 } else if self.conn == Conn::Ready {
                     let dir = self.list.path.clone();
@@ -1586,7 +1582,7 @@ pub(crate) fn conflict_lines(card: &ConflictCard, host: &str, now: u64) -> Confl
         let when = if mtime.is_some() {
             modified_label(mtime, now)
         } else {
-            "date unknown".into()
+            "日期未知".into()
         };
         format!("{label}: {} · {when}", human_size(size))
     };
@@ -1594,16 +1590,16 @@ pub(crate) fn conflict_lines(card: &ConflictCard, host: &str, now: u64) -> Confl
     let name = display_name(&card.name);
     if card.upload {
         ConflictLines {
-            headline: format!("“{name}” already exists on {host}"),
-            existing: side(&format!("On {host}"), card.remote),
-            incoming: side("Uploading from this computer", card.local),
+            headline: format!("{host} 上已存在“{name}”"),
+            existing: side(&format!("位于 {host}"), card.remote),
+            incoming: side("正在从本机上传", card.local),
         }
     } else {
         // S8.05: a download names the host it comes from, not only "your computer".
         ConflictLines {
-            headline: format!("“{name}” from {host} already exists on your computer"),
-            existing: side("On this computer", card.local),
-            incoming: side(&format!("Downloading from {host}"), card.remote),
+            headline: format!("来自 {host} 的“{name}”在本机上已存在"),
+            existing: side("位于本机", card.local),
+            incoming: side(&format!("正在从 {host} 下载"), card.remote),
         }
     }
 }
@@ -1802,7 +1798,7 @@ impl FilesPanel {
                         // FTP_COMMANDER_R1 Q4: the Commander opens from the dock of the tab it is bound to.
                         tool_button("files-commander", "columns", ready, false)
                             .tooltip(tip(
-                                "Open in Commander: this computer and this host side by side, on this connection",
+                                "在双栏文件管理器中并排浏览本机与远程主机，复用当前连接",
                                 &[],
                             ))
                             .when(ready, |d| {
@@ -1830,7 +1826,7 @@ impl FilesPanel {
             .border_color(c(color::SEPARATOR))
             .child(
                 tool_button("files-up", "arrow-up", can_up, false)
-                    .tooltip(tip("Up one folder", keys::PARENT_CAPS))
+                    .tooltip(tip("上一级目录", keys::PARENT_CAPS))
                     .when(can_up, |d| {
                         d.on_click(cx.listener(|p, _, _, cx| {
                             p.go_up(cx);
@@ -1840,7 +1836,7 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-refresh", "refresh", ready, false)
-                    .tooltip(tip("Refresh", keys::REFRESH_CAPS))
+                    .tooltip(tip("刷新", keys::REFRESH_CAPS))
                     .when(ready, |d| {
                         d.on_click(cx.listener(|p, _, _, cx| {
                             p.refresh(cx);
@@ -1857,14 +1853,14 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-mkdir", "folder-plus", ready, false)
-                    .tooltip(tip("New folder", keys::NEW_FOLDER_CAPS))
+                    .tooltip(tip("新建文件夹", keys::NEW_FOLDER_CAPS))
                     .when(ready, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| p.begin_new_folder(window, cx)))
                     }),
             )
             .child(
                 tool_button("files-upload", "upload", ready, false)
-                    .tooltip(tip("Upload files… (or drop them on the list)", &[]))
+                    .tooltip(tip("上传文件…（也可将文件拖入列表）", &[]))
                     .when(ready, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| {
                             // A transfer started here may ask a question: the keyboard comes to this panel, like a
@@ -1876,7 +1872,7 @@ impl FilesPanel {
             )
             .child(
                 tool_button("files-download", "download", can_download, false)
-                    .tooltip(tip("Download to your Downloads folder", &["↵"]))
+                    .tooltip(tip("下载到本机“下载”文件夹", &["↵"]))
                     .when(can_download, |d| {
                         d.on_click(cx.listener(|p, _, window, cx| {
                             window.focus(&p.list_focus, cx);
@@ -1895,7 +1891,7 @@ impl FilesPanel {
             .child(
                 tool_button("files-term-here", "split-right", ready, false)
                     .tooltip(tip(
-                        "Open a terminal here (new pane on this host, in the selected or current folder)",
+                        "在此打开终端（在此主机的所选或当前文件夹中新建窗格）",
                         &[],
                     ))
                     .when(ready, |d| {
@@ -1906,9 +1902,9 @@ impl FilesPanel {
                 tool_button("files-follow", "link", true, self.follow)
                     .tooltip(tip(
                         if self.follow {
-                            "Following the terminal folder (click to stop)"
+                            "正在跟随终端目录（点击停止）"
                         } else {
-                            "Follow terminal folder (needs OSC 7 from the shell; only on this host)"
+                            "跟随终端目录（Shell 需支持 OSC 7，仅限当前主机）"
                         },
                         &[],
                     ))
@@ -1926,12 +1922,10 @@ impl FilesPanel {
                 tool_button("files-goto-term", "terminal", here, false)
                     .tooltip(tip(
                         match term_folder(self.term_cwd.as_ref(), &self.bound_hosts) {
-                            TermFolder::Here(p) => format!("Go to terminal folder: {p}"),
-                            TermFolder::Elsewhere(_) => {
-                                "The terminal is on a different host".to_string()
-                            }
+                            TermFolder::Here(p) => format!("转到终端目录：{p}"),
+                            TermFolder::Elsewhere(_) => "终端当前位于另一台主机".to_string(),
                             TermFolder::Unknown => {
-                                "Go to terminal folder (the shell hasn't reported one: see docs/user/OSC7.md)"
+                                "转到终端目录（Shell 尚未上报目录，详见 docs/user/OSC7.md）"
                                     .to_string()
                             }
                         },
@@ -1949,9 +1943,9 @@ impl FilesPanel {
                 tool_button("files-checksum", "check", true, checksum)
                     .tooltip(tip(
                         if checksum {
-                            "Transfers are verified with SHA-256 (click for size + date only)"
+                            "使用 SHA-256 校验传输（点击改为仅校验大小和日期）"
                         } else {
-                            "Also verify transfers with SHA-256 (needs a shell on the server)"
+                            "同时使用 SHA-256 校验传输（服务器需提供 Shell）"
                         },
                         &[],
                     ))
@@ -1963,15 +1957,19 @@ impl FilesPanel {
             .child(
                 tool_button(
                     "files-hidden",
-                    if self.list.show_hidden { "eye" } else { "eye-off" },
+                    if self.list.show_hidden {
+                        "eye"
+                    } else {
+                        "eye-off"
+                    },
                     true,
                     self.list.show_hidden,
                 )
                 .tooltip(tip(
                     if self.list.show_hidden {
-                        "Hide hidden files"
+                        "不显示隐藏文件"
                     } else {
-                        "Show hidden files"
+                        "显示隐藏文件"
                     },
                     keys::TOGGLE_HIDDEN_CAPS,
                 ))
@@ -2051,7 +2049,7 @@ impl FilesPanel {
             let last = all.len() - 1;
             let mut row = row
                 .cursor_text()
-                .tooltip(tip("Edit path", keys::EDIT_PATH_CAPS))
+                .tooltip(tip("编辑路径", keys::EDIT_PATH_CAPS))
                 .on_click(cx.listener(|p, _, window, cx| p.begin_path_edit(window, cx)));
             let mut shown: Vec<usize> = vec![0];
             shown.extend(start..all.len());
@@ -2169,7 +2167,7 @@ impl FilesPanel {
             return None;
         };
         let host = if host.is_empty() {
-            "an unnamed host".to_string()
+            "未命名主机".to_string()
         } else {
             host.to_string()
         };
@@ -2188,7 +2186,7 @@ impl FilesPanel {
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(icon("info", 14.0, color::WARN))
                 .child(div().flex_1().min_w_0().child(format!(
-                    "The terminal is on a different host ({host}); Files stays on {}",
+                    "终端当前位于其他主机（{host}），文件面板仍连接 {}",
                     self.label
                 ))),
         )
@@ -2281,7 +2279,7 @@ impl FilesPanel {
         let armed = self.nav.armed == Some(action);
         let danger = action.destructive();
         let label = if armed {
-            format!("Press again: {label} on PROD")
+            format!("请再次点击，确认在生产环境执行：{label}")
         } else {
             label
         };
@@ -2373,37 +2371,26 @@ impl FilesPanel {
         let full = join_remote(&self.list.path, &d.name).unwrap_or_else(|| d.name.clone());
         let (question, button, ready): (String, String, bool) = match (d.is_dir, d.count) {
             (false, _) => (
-                format!(
-                    "Delete the file {full} on {}? This can't be undone.",
-                    self.label
-                ),
-                "Delete".into(),
+                format!("删除 {} 上的文件 {full}？此操作无法撤销。", self.label),
+                "删除".into(),
                 true,
             ),
-            (true, None) => (
-                format!("Counting what's in {full}…"),
-                "Delete".into(),
-                false,
-            ),
+            (true, None) => (format!("正在统计 {full} 的内容…"), "删除".into(), false),
             (true, Some((_, true))) => (
                 format!(
-                    "{full} holds more than {} items; delete it from the terminal instead.",
+                    "{full} 包含超过 {} 个项目，请改用终端删除。",
                     myxterm_files::MAX_DELETE_ENTRIES
                 ),
-                "Too many".into(),
+                "项目过多".into(),
                 false,
             ),
             (true, Some((n, false))) => (
                 format!(
-                    "Delete the folder {full} on {} and everything inside it ({n} item{} in all, recursively)? \
-                     This can't be undone.",
+                    "删除 {} 上的文件夹 {full} 及其全部内容（递归共 {n} 个项目{}）？此操作无法撤销。",
                     self.label,
                     if n == 1 { "" } else { "s" }
                 ),
-                format!(
-                    "Delete, including {n} item{}",
-                    if n == 1 { "" } else { "s" }
-                ),
+                format!("删除，包括 {n} 个项目{}", if n == 1 { "" } else { "s" }),
                 true,
             ),
         };
@@ -2420,7 +2407,7 @@ impl FilesPanel {
                     .flex()
                     .flex_wrap()
                     .gap(px(6.0))
-                    .child(self.card_button(0, CardAction::Cancel, "Cancel".into(), true, cx))
+                    .child(self.card_button(0, CardAction::Cancel, "取消".into(), true, cx))
                     .child(self.card_button(1, CardAction::Delete, button, ready, cx)),
             )
             .child(self.card_hint()),
@@ -2432,14 +2419,14 @@ impl FilesPanel {
         let full = join_remote(&self.list.path, &ch.name).unwrap_or_else(|| ch.name.clone());
         let special = ch.new & 0o7000 != 0 && ch.new & 0o7000 != ch.old & 0o7000;
         let question = format!(
-            "Change permissions of {full} on {} from {:o} ({}) to {:o} ({})?{}",
+            "将 {} 上 {full} 的权限从 {:o}（{}）更改为 {:o}（{}）？{}",
             self.label,
             ch.old,
             perms_label(Some(ch.old)),
             ch.new,
             perms_label(Some(ch.new)),
             if special {
-                " This sets setuid/setgid/sticky bits."
+                " 此操作会设置 setuid、setgid 或 sticky 位。"
             } else {
                 ""
             }
@@ -2457,11 +2444,11 @@ impl FilesPanel {
                     .flex()
                     .flex_wrap()
                     .gap(px(6.0))
-                    .child(self.card_button(0, CardAction::Cancel, "Cancel".into(), true, cx))
+                    .child(self.card_button(0, CardAction::Cancel, "取消".into(), true, cx))
                     .child(self.card_button(
                         1,
                         CardAction::ChmodApply,
-                        format!("Change to {:o}", ch.new),
+                        format!("更改为 {:o}", ch.new),
                         true,
                         cx,
                     )),
@@ -2474,7 +2461,7 @@ impl FilesPanel {
         let ch = self.chmod.as_ref()?;
         let focused = ch.field.focus.is_focused(window);
         let mut grid = div().flex().flex_col().gap(px(2.0));
-        for (row, who) in ["Owner", "Group", "Others"].iter().enumerate() {
+        for (row, who) in ["所有者", "用户组", "其他用户"].iter().enumerate() {
             let mut line = div()
                 .flex()
                 .items_center()
@@ -2534,7 +2521,7 @@ impl FilesPanel {
                 .text_size(px(11.0))
                 .text_color(c(color::TEXT_SECONDARY))
                 .child(format!(
-                    "Permissions of {} ({})",
+                    "{} 的权限（{}）",
                     ch.name,
                     perms_label(Some(ch.mode))
                 ))
@@ -2544,20 +2531,20 @@ impl FilesPanel {
                         .flex()
                         .items_center()
                         .gap(px(8.0))
-                        .child("Octal")
+                        .child("八进制")
                         .child(
                             Self::field_row("files-chmod", &ch.field, focused, 6)
                                 .max_w(px(80.0))
                                 .font_family(theme::MONO_FONT)
                                 .on_key_down(cx.listener(Self::chmod_key)),
                         )
-                        .child(text_button("files-chmod-apply", "Apply", true).on_click(
+                        .child(text_button("files-chmod-apply", "应用", true).on_click(
                             cx.listener(|p, _, window, cx| {
                                 p.apply_chmod(window, cx);
                                 cx.notify();
                             }),
                         ))
-                        .child(text_button("files-chmod-cancel", "Cancel", false).on_click(
+                        .child(text_button("files-chmod-cancel", "取消", false).on_click(
                             cx.listener(|p, _, window, cx| {
                                 p.chmod = None;
                                 window.focus(&p.list_focus, cx);
@@ -2623,7 +2610,7 @@ impl FilesPanel {
                             color::TEXT
                         }))
                         .child(if field.text.is_empty() && !focused {
-                            "Folder name".into_any_element()
+                            "文件夹名称".into_any_element()
                         } else {
                             field.text_element(focused, cols)
                         }),
@@ -2695,19 +2682,19 @@ impl FilesPanel {
         let mut d = Self::state_message(
             "info",
             color::TEXT_TERTIARY,
-            "SCP mode: no browsing".into(),
+            "SCP 模式不支持浏览目录".into(),
             vec![
                 (
-                    "This device has no SFTP, so its folders can't be listed. Files are copied one at a time over SCP."
+                    "此设备不支持 SFTP，无法列出文件夹；可通过 SCP 逐个传输文件。"
                         .into(),
                     false,
                 ),
                 (
-                    "Type a path on the device. Download copies that file into your Downloads folder; Upload sends the files you pick into that folder."
+                    "输入设备上的路径。“下载”将文件保存到本机“下载”文件夹；“上传”将所选文件发送到指定文件夹。"
                         .into(),
                     false,
                 ),
-                ("The terminal is not affected.".into(), false),
+                ("终端连接不受影响。".into(), false),
                 (reason.to_string(), true),
             ],
         );
@@ -2771,16 +2758,13 @@ impl FilesPanel {
                 .flex()
                 .gap(px(6.0))
                 .child(
-                    text_button("files-scp-download", "Download", true)
-                        .tooltip(tip(
-                            "Copies the typed file into your Downloads folder",
-                            &["↵"],
-                        ))
+                    text_button("files-scp-download", "下载", true)
+                        .tooltip(tip("将指定文件下载到本机“下载”文件夹", &["↵"]))
                         .on_click(cx.listener(|p, _, _, cx| p.scp_download(cx))),
                 )
                 .child(
-                    text_button("files-scp-upload", "Upload files…", false)
-                        .tooltip(tip("Sends the files you pick into the typed folder", &[]))
+                    text_button("files-scp-upload", "上传文件…", false)
+                        .tooltip(tip("将所选文件发送到指定文件夹", &[]))
                         .on_click(cx.listener(|p, _, _, cx| p.scp_upload(cx))),
                 ),
         );
@@ -2789,10 +2773,7 @@ impl FilesPanel {
             // No default button (UI_SPEC §5): replacing in place destroys the old file if the upload is interrupted.
             let mut lines = vec![(ask.target.clone(), true), (ask.reason.clone(), false)];
             if waiting > 1 {
-                lines.push((
-                    format!("{} more uploads wait for an answer.", waiting - 1),
-                    false,
-                ));
+                lines.push((format!("另有 {} 个上传任务等待处理。", waiting - 1), false));
             }
             d = d.child(
                 div()
@@ -2811,7 +2792,7 @@ impl FilesPanel {
                         Self::state_message(
                             "warning",
                             color::WARN,
-                            format!("Replace {} on {}?", ask.name, self.label),
+                            format!("替换 {}（位于 {}）？", ask.name, self.label),
                             lines,
                         )
                         .pt(px(0.0)),
@@ -2822,16 +2803,18 @@ impl FilesPanel {
                             .flex()
                             .gap(px(6.0))
                             .child(
-                                text_button("files-scp-replace", "Replace in place", false)
-                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                text_button("files-scp-replace", "直接替换", false).on_click(
+                                    cx.listener(move |p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.replace_in_place(ask_id, cx));
-                                    })),
+                                    }),
+                                ),
                             )
                             .child(
-                                text_button("files-scp-keep", "Keep the existing file", false)
-                                    .on_click(cx.listener(move |p, _, _, cx| {
+                                text_button("files-scp-keep", "保留现有文件", false).on_click(
+                                    cx.listener(move |p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.keep_in_place(ask_id, cx));
-                                    })),
+                                    }),
+                                ),
                             ),
                     ),
             );
@@ -2850,7 +2833,7 @@ impl FilesPanel {
     fn scp_download(&mut self, cx: &mut Context<Self>) {
         let remote = self.scp_typed();
         if remote.is_empty() || remote.ends_with('/') || remote.ends_with(':') {
-            self.notice = Some("Type the path of a file on the device to download it.".into());
+            self.notice = Some("输入设备上要下载的文件路径。".into());
             cx.notify();
             return;
         }
@@ -2868,9 +2851,7 @@ impl FilesPanel {
     fn scp_upload(&mut self, cx: &mut Context<Self>) {
         let remote_dir = self.scp_typed();
         if remote_dir.is_empty() {
-            self.notice = Some(
-                "Type the folder on the device to upload into (for example /tmp or flash:).".into(),
-            );
+            self.notice = Some("输入设备上用于接收上传的文件夹，例如 /tmp 或 flash:。".into());
             cx.notify();
             return;
         }
@@ -2879,7 +2860,7 @@ impl FilesPanel {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Upload".into()),
+            prompt: Some("上传".into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -2913,11 +2894,8 @@ impl FilesPanel {
             Conn::Starting | Conn::Waiting => Self::state_message(
                 "server",
                 color::TEXT_TERTIARY,
-                "Waiting for the terminal to sign in".into(),
-                vec![(
-                    "Files uses the same connection, so you won't be asked again.".into(),
-                    false,
-                )],
+                "等待终端完成登录".into(),
+                vec![("文件面板复用当前连接，无需再次登录。".into(), false)],
             )
             .into_any_element(),
             Conn::Unavailable(reason) => {
@@ -2925,20 +2903,17 @@ impl FilesPanel {
                 Self::state_message(
                     "disconnected",
                     color::TEXT_TERTIARY,
-                    "Files disconnected".into(),
+                    "文件连接已断开".into(),
                     vec![
                         (reason.clone(), false),
-                        ("The terminal is not affected.".into(), false),
+                        ("终端连接不受影响。".into(), false),
                     ],
                 )
                 .when(can_retry, |d| {
                     d.child(
                         div().pt(px(8.0)).child(
-                            text_button("files-reconnect", "Reconnect", true)
-                                .tooltip(tip(
-                                    "Reuses the terminal's sign-in; it never asks again",
-                                    &[],
-                                ))
+                            text_button("files-reconnect", "重新连接", true)
+                                .tooltip(tip("复用终端的登录状态，无需再次登录", &[]))
                                 .on_click(cx.listener(|p, _, _, cx| {
                                     p.reconnect(cx);
                                     cx.notify();
@@ -2951,19 +2926,19 @@ impl FilesPanel {
             Conn::NoSftp(_) => Self::state_message(
                 "info",
                 color::TEXT_TERTIARY,
-                "This device has no SFTP".into(),
+                "此设备不支持 SFTP".into(),
                 vec![
                     (
-                        "It doesn't offer file transfer, as usual for switches, routers and firewalls.".into(),
+                        "此设备不提供文件传输服务，交换机、路由器及防火墙等设备通常如此。".into(),
                         false,
                     ),
-                    ("The terminal works as usual.".into(), false),
+                    ("终端仍可正常使用。".into(), false),
                 ],
             )
             .child(
                 div().pt(px(8.0)).child(
-                    text_button("files-retry", "Try again", false)
-                        .tooltip(tip("Asks the server for SFTP again on the same connection", &[]))
+                    text_button("files-retry", "重试", false)
+                        .tooltip(tip("使用当前连接重新请求服务器的 SFTP 服务", &[]))
                         .on_click(cx.listener(|p, _, _, cx| {
                             p.reconnect(cx);
                             cx.notify();
@@ -2974,7 +2949,7 @@ impl FilesPanel {
             Conn::Unsupported(reason) => Self::state_message(
                 "info",
                 color::TEXT_TERTIARY,
-                "Files aren't available for this tab yet".into(),
+                "此标签页暂时无法使用文件功能".into(),
                 vec![(reason.clone(), false)],
             )
             .into_any_element(),
@@ -2990,7 +2965,7 @@ impl FilesPanel {
                         if denied {
                             "Permission denied".into()
                         } else {
-                            "Couldn't open this folder".into()
+                            "无法打开此文件夹".into()
                         },
                         vec![(path.clone(), true), (message.clone(), false)],
                     )
@@ -3000,7 +2975,7 @@ impl FilesPanel {
                             .flex()
                             .gap(px(8.0))
                             .child(
-                                text_button("files-retry", "Retry", true).on_click(cx.listener(
+                                text_button("files-retry", "重试", true).on_click(cx.listener(
                                     move |p, _, _, cx| {
                                         p.navigate(retry.clone(), Pending::Browse, cx);
                                         cx.notify();
@@ -3008,14 +2983,14 @@ impl FilesPanel {
                                 )),
                             )
                             .child(if has_listing {
-                                text_button("files-back", "Back", false).on_click(cx.listener(
+                                text_button("files-back", "返回", false).on_click(cx.listener(
                                     |p, _, _, cx| {
                                         p.error = None;
                                         cx.notify();
                                     },
                                 ))
                             } else {
-                                text_button("files-parent", "Open parent", false).on_click(
+                                text_button("files-parent", "打开上级目录", false).on_click(
                                     cx.listener(move |p, _, _, cx| {
                                         p.navigate(parent.clone(), Pending::Browse, cx);
                                         cx.notify();
@@ -3025,13 +3000,13 @@ impl FilesPanel {
                     )
                     .into_any_element()
                 } else if self.list.view.is_empty() && !self.list.path.is_empty() && !self.loading {
-                    let mut lines = vec![("Drop files here to upload them.".to_string(), false)];
+                    let mut lines = vec![("将文件拖到此处以上传。".to_string(), false)];
                     if self.list.hidden_count > 0 && !self.list.show_hidden {
                         lines.insert(
                             0,
                             (
                                 format!(
-                                    "{} hidden item{}",
+                                    "{} 个隐藏项目{}",
                                     self.list.hidden_count,
                                     if self.list.hidden_count == 1 { "" } else { "s" }
                                 ),
@@ -3043,12 +3018,12 @@ impl FilesPanel {
                     let message = Self::state_message(
                         "folder",
                         color::TEXT_TERTIARY,
-                        "This folder is empty".into(),
+                        "此文件夹为空".into(),
                         lines,
                     )
                     .when(show, |d| {
                         d.child(div().pt(px(8.0)).child(
-                            text_button("files-show-hidden", "Show hidden files", false).on_click(
+                            text_button("files-show-hidden", "显示隐藏文件", false).on_click(
                                 cx.listener(|p, _, _, cx| {
                                     p.list.toggle_hidden();
                                     cx.notify();
@@ -3084,16 +3059,12 @@ impl FilesPanel {
         let left = if !ready {
             String::new()
         } else if self.list.hidden_count > 0 && !self.list.show_hidden {
-            format!(
-                "{n} item{} · {} hidden",
-                if n == 1 { "" } else { "s" },
-                self.list.hidden_count
-            )
+            format!("{n} 个项目 · 隐藏 {} 个", self.list.hidden_count)
         } else {
-            format!("{n} item{}", if n == 1 { "" } else { "s" })
+            format!("{n} 个项目")
         };
         let right = if self.loading {
-            "Loading…".to_string()
+            "正在加载…".to_string()
         } else {
             self.list
                 .selected_entry()
@@ -3174,10 +3145,7 @@ impl FilesPanel {
                     .text_size(px(11.0))
                     .text_color(c(color::TEXT_TERTIARY))
                     .tooltip(tip(display_name(&card.target).into_owned(), &[]))
-                    .child(conflict_target_line(
-                        card,
-                        card_path_cols(self.width.get()),
-                    )),
+                    .child(conflict_target_line(card, card_path_cols(self.width.get()))),
             )
             .child(
                 div()
@@ -3198,23 +3166,29 @@ impl FilesPanel {
                     .flex_wrap()
                     .gap(px(6.0))
                     .child(
-                        self.card_button(0, CardAction::Skip, "Skip".into(), owns, cx)
-                            .tooltip(tip("Keep the existing file; nothing is written (Esc)", &[])),
+                        self.card_button(0, CardAction::Skip, "跳过".into(), owns, cx)
+                            .tooltip(tip("保留现有文件，不进行写入（Esc）", &[])),
                     )
                     .child(
-                        self.card_button(1, CardAction::Rename, "Rename".into(), owns, cx)
+                        self.card_button(1, CardAction::Rename, "重命名".into(), owns, cx)
                             .tooltip(tip(
-                                format!("Keep both: save the new one as “{renamed}” (or the next free name)"),
+                                format!("保留两者，将新文件保存为“{renamed}”或下一个可用名称"),
                                 &[],
                             )),
                     )
                     .child(
-                        self.card_button(2, CardAction::NewerOnly, "Newer only".into(), owns, cx)
-                            .tooltip(tip("Replace only if the new file is newer; otherwise skip", &[])),
+                        self.card_button(2, CardAction::NewerOnly, "仅更新的文件".into(), owns, cx)
+                            .tooltip(tip("仅在新文件较新时替换，否则跳过", &[])),
                     )
                     .child(
-                        self.card_button(3, CardAction::Overwrite, "Overwrite".into(), owns, cx)
-                            .tooltip(tip(format!("Replace {} (only the version shown here)", display_name(&card.target)), &[])),
+                        self.card_button(3, CardAction::Overwrite, "覆盖".into(), owns, cx)
+                            .tooltip(tip(
+                                format!(
+                                    "替换 {}（仅替换此处显示的版本）",
+                                    display_name(&card.target)
+                                ),
+                                &[],
+                            )),
                     ),
             )
             .when(owns, |d| d.child(self.card_hint()));
@@ -3249,11 +3223,9 @@ impl FilesPanel {
                             .when(on, |d| d.child(icon("check", 10.0, color::ON_FILL))),
                     )
                     .child(if self.is_prod() {
-                        format!(
-                            "Apply to the other {rest} in this batch (A); on PROD each overwrite is still asked"
-                        )
+                        format!("应用于本批次其余 {rest} 项（A）；生产环境仍会逐次确认覆盖")
                     } else {
-                        format!("Apply to the other {rest} in this batch (A; asks again for a new batch)")
+                        format!("应用于本批次其余 {rest} 项（A；新批次会再次确认）")
                     }),
             );
         }
@@ -3262,7 +3234,7 @@ impl FilesPanel {
                 div()
                     .text_size(px(11.0))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(format!("{} more waiting", tm.conflicts.len() - 1)),
+                    .child(format!("另有 {} 项等待处理", tm.conflicts.len() - 1)),
             );
         }
         Some(d)
@@ -3286,7 +3258,7 @@ impl FilesPanel {
                 0.0
             };
             let bytes = match t.folder {
-                Some((done, seen)) => format!("{done} / {seen}+ files"),
+                Some((done, seen)) => format!("{done} / {seen}+ 个文件"),
                 None if t.done == 0 && t.total == 0 => "queued".to_string(),
                 None => format!("{} / {}", human_size(t.done), human_size(t.total)),
             };
@@ -3337,7 +3309,7 @@ impl FilesPanel {
                                     .rounded(px(size::R_SM))
                                     .cursor_pointer()
                                     .hover(|s| s.bg(c(color::HOVER)))
-                                    .tooltip(tip("Cancel transfer", &[]))
+                                    .tooltip(tip("取消传输", &[]))
                                     .on_click(cx.listener(move |p, _, _, cx| {
                                         p.cancel_transfer(id, cx);
                                         cx.notify();
@@ -3374,7 +3346,7 @@ impl FilesPanel {
                     format!("{line} · {at}"),
                 ),
                 Outcome::Failed(m) => ("status-error", color::ERROR, m.clone()),
-                Outcome::Skipped(why) => ("info", color::TEXT_TERTIARY, format!("skipped: {why}")),
+                Outcome::Skipped(why) => ("info", color::TEXT_TERTIARY, format!("已跳过：{why}")),
                 Outcome::Cancelled => ("close", color::TEXT_TERTIARY, "cancelled".to_string()),
             };
             let reveal = match &f.outcome {
@@ -3395,7 +3367,7 @@ impl FilesPanel {
                     .text_size(px(11.0))
                     .tooltip(tip(
                         if reveal.is_some() {
-                            format!("{full} — click to open in file manager")
+                            format!("{full} — 点击以在文件管理器中打开")
                         } else {
                             full
                         },
@@ -3449,7 +3421,7 @@ impl FilesPanel {
                         .font_weight(FontWeight::SEMIBOLD)
                         .text_color(c(color::TEXT_TERTIARY))
                         .child("TRANSFERS")
-                        .when(active > 0, |d| d.child(format!("{active} ACTIVE")))
+                        .when(active > 0, |d| d.child(format!("正在传输 {active} 项")))
                         .child(div().flex_1())
                         .when(!tm.history.is_empty(), |d| {
                             d.child(
@@ -3464,7 +3436,7 @@ impl FilesPanel {
                                     .on_click(cx.listener(|p, _, _, cx| {
                                         p.fc.update(cx, |c, cx| c.clear_history(cx));
                                     }))
-                                    .child("Clear"),
+                                    .child("清空"),
                             )
                         }),
                 )
@@ -4034,16 +4006,15 @@ mod tests {
             folder: None,
         };
         let l = conflict_lines(&card, "root@web01:22", now);
-        assert_eq!(l.headline, "“app.conf” already exists on root@web01:22");
+        assert_eq!(l.headline, "root@web01:22 上已存在“app.conf”");
         assert!(
-            l.existing.starts_with("On root@web01:22: 10 B"),
+            l.existing.starts_with("位于 root@web01:22: 10 B"),
             "{}",
             l.existing
         );
-        assert!(l.existing.ends_with("date unknown"), "{}", l.existing);
+        assert!(l.existing.ends_with("日期未知"), "{}", l.existing);
         assert!(
-            l.incoming
-                .starts_with("Uploading from this computer: 2.0 KB"),
+            l.incoming.starts_with("正在从本机上传: 2.0 KB"),
             "{}",
             l.incoming
         );
@@ -4053,18 +4024,10 @@ mod tests {
         };
         // S8.05 (BUG-043): a download names the host it comes from.
         let l = conflict_lines(&down, "root@web01:22", now);
-        assert_eq!(
-            l.headline,
-            "“app.conf” from root@web01:22 already exists on your computer"
-        );
+        assert_eq!(l.headline, "来自 root@web01:22 的“app.conf”在本机上已存在");
+        assert!(l.existing.starts_with("位于本机: 2.0 KB"), "{}", l.existing);
         assert!(
-            l.existing.starts_with("On this computer: 2.0 KB"),
-            "{}",
-            l.existing
-        );
-        assert!(
-            l.incoming
-                .starts_with("Downloading from root@web01:22: 10 B"),
+            l.incoming.starts_with("正在从 root@web01:22 下载: 10 B"),
             "{}",
             l.incoming
         );
@@ -4151,10 +4114,10 @@ mod tests {
     #[test]
     fn the_card_hint_says_where_the_keys_work() {
         for prod in [false, true] {
-            assert!(card_hint_text(prod, true).contains("Esc is the safe choice"));
+            assert!(card_hint_text(prod, true).contains("Esc 取消"));
             let away = card_hint_text(prod, false);
-            assert!(away.starts_with("Click the card"), "{away}");
+            assert!(away.starts_with("点击提示卡片"), "{away}");
         }
-        assert!(card_hint_text(true, true).contains("second press on PROD"));
+        assert!(card_hint_text(true, true).contains("生产环境中的破坏性操作需要再次确认"));
     }
 }

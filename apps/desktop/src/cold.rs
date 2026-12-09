@@ -351,7 +351,7 @@ pub(crate) fn open_many_plan(total: usize, cap: usize) -> (usize, bool) {
 /// Why a pane whose saved session can't be found doesn't connect (R1 M10/Q5): "unavailable" is not "deleted".
 pub(crate) fn missing_session_text(store_available: bool, name: Option<&str>, id: &str) -> String {
     if !store_available {
-        return "Saved sessions are unavailable right now".into();
+        return "已保存的会话当前不可用".into();
     }
     let name = name.filter(|n| !n.is_empty()).unwrap_or(id);
     format!("\u{201c}{name}\u{201d} no longer exists in your saved sessions")
@@ -796,7 +796,7 @@ mod tests {
         );
         assert_eq!(
             missing_session_text(false, Some("old-router"), "s-1"),
-            "Saved sessions are unavailable right now"
+            "已保存的会话当前不可用"
         );
     }
 

@@ -50,10 +50,10 @@ pub fn count_label(query: &str, result: Option<&Result<FindStatus, SearchError>>
     }
     match result {
         None => String::new(),
-        Some(Err(SearchError::InvalidRegex(_))) => "Invalid regex".into(),
-        Some(Err(SearchError::TooLong)) => "Too long".into(),
+        Some(Err(SearchError::InvalidRegex(_))) => "正则表达式无效".into(),
+        Some(Err(SearchError::TooLong)) => "内容过长".into(),
         Some(Err(SearchError::Empty)) => String::new(),
-        Some(Ok(s)) if s.total == 0 => "No results".into(),
+        Some(Ok(s)) if s.total == 0 => "无结果".into(),
         Some(Ok(s)) => {
             let total = if s.capped {
                 format!("{}+", s.total)
@@ -61,8 +61,8 @@ pub fn count_label(query: &str, result: Option<&Result<FindStatus, SearchError>>
                 s.total.to_string()
             };
             match s.current {
-                Some(i) => format!("{i} of {total}"),
-                None => format!("{total} matches"),
+                Some(i) => format!("第 {i} 项，共 {total} 项"),
+                None => format!("{total} 个匹配项"),
             }
         }
     }
@@ -292,7 +292,11 @@ impl Render for FindBar {
         let none = matches!(&self.result, Some(Ok(s)) if s.total == 0);
         let entity = cx.entity();
         let input_focus = self.focus.clone();
-        let placeholder = format!("Find   {} case   {} regex", alt_hint("C"), alt_hint("R"));
+        let placeholder = format!(
+            "查找   {} 区分大小写   {} 正则表达式",
+            alt_hint("C"),
+            alt_hint("R")
+        );
         let field = div()
             .relative()
             .flex_1()
@@ -548,19 +552,22 @@ mod tests {
     fn count_labels() {
         assert_eq!(count_label("", Some(&ok(Some(1), 3, false))), "");
         assert_eq!(count_label("x", None), "");
-        assert_eq!(count_label("x", Some(&ok(Some(3), 41, false))), "3 of 41");
+        assert_eq!(
+            count_label("x", Some(&ok(Some(3), 41, false))),
+            "第 3 项，共 41 项"
+        );
         assert_eq!(
             count_label("x", Some(&ok(Some(1), 1000, true))),
-            "1 of 1000+"
+            "第 1 项，共 1000+ 项"
         );
         assert_eq!(
             count_label("x", Some(&ok(None, 1000, true))),
-            "1000+ matches"
+            "1000+ 个匹配项"
         );
-        assert_eq!(count_label("x", Some(&ok(None, 0, false))), "No results");
+        assert_eq!(count_label("x", Some(&ok(None, 0, false))), "无结果");
         assert_eq!(
             count_label("(", Some(&Err(SearchError::InvalidRegex("x".into())))),
-            "Invalid regex"
+            "正则表达式无效"
         );
     }
 

@@ -159,7 +159,7 @@ impl Workspace {
                                     ws.run_toast_action(id, action, cx)
                                 }))
                                 .child(match action {
-                                    ToastAction::Undo(_) => "Undo",
+                                    ToastAction::Undo(_) => "撤销",
                                 }),
                         )
                     })

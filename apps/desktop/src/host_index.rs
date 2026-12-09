@@ -298,8 +298,8 @@ mod tests {
             "site-01",
             "Site-02",
             "DC West",
-            "Favorites",
-            "Other hosts",
+            "收藏",
+            "其他主机",
             "Ünït",
         ];
         let roles = ["Firewalls", "Switches", "routers", "Servers"];
@@ -472,8 +472,8 @@ mod tests {
                 "Σ",
                 "ΑΣ ΑΣ",
                 "İİ",
-                "New session…",
-                "Split right",
+                "新建会话…",
+                "向右分屏",
             ]
             .map(String::from),
         );

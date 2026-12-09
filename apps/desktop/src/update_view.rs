@@ -376,7 +376,7 @@ impl Workspace {
                     ),
                 )
                 .child(
-                    Self::button_kind("upd-details", "", "Details", ButtonKind::Ghost)
+                    Self::button_kind("upd-details", "", "详情", ButtonKind::Ghost)
                         .on_click(cx.listener(|ws, _, window, cx| ws.open_updates(window, cx))),
                 )
                 .child(
@@ -530,7 +530,7 @@ impl Workspace {
                             .text_size(px(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child("Updates"),
+                            .child("更新"),
                     )
                     .child(div().text_color(c(color::TEXT_SECONDARY)).child(format!(
                         "{} {} · {}",
@@ -565,7 +565,7 @@ impl Workspace {
                 "Last check",
                 match &u.state.last_result {
                     Some(r) => format!("{} · {}", local_time(r.at), r.text),
-                    None => "Never".into(),
+                    None => "从不".into(),
                 },
             ));
             status.push(Self::upd_fact(
@@ -659,7 +659,7 @@ impl Workspace {
                 .flex_col()
                 .gap_2()
                 .min_w_0()
-                .child(div().text_color(c(color::TEXT)).child("Check for updates"))
+                .child(div().text_color(c(color::TEXT)).child("检查更新"))
                 .child(self.segments(
                     "upd-freq",
                     &labels,
@@ -728,7 +728,7 @@ impl Workspace {
                 ))
                 .into_any_element(),
         ];
-        page = page.child(Self::upd_section("Settings", Self::upd_card(settings)));
+        page = page.child(Self::upd_section("设置", Self::upd_card(settings)));
 
         // Previous version (revert, 14 days).
         if let Some(l) = u.layout()
@@ -997,11 +997,12 @@ impl Workspace {
                     .into_any_element(),
             );
             actions = actions.child(
-                Self::button_kind("upd-retry", "refresh", "Try again", ButtonKind::Secondary)
-                    .on_click(cx.listener(move |ws, _, _, cx| {
+                Self::button_kind("upd-retry", "refresh", "重试", ButtonKind::Secondary).on_click(
+                    cx.listener(move |ws, _, _, cx| {
                         ws.upd.retry(&v);
                         cx.notify();
-                    })),
+                    }),
+                ),
             );
             rows.push(actions.into_any_element());
             return rows;
@@ -1188,7 +1189,7 @@ impl Workspace {
                 div()
                     .pl(px(52.0))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(format!("and {} more", text.more)),
+                    .child(format!("以及另外 {} 项", text.more)),
             );
         }
         Some(
@@ -1269,7 +1270,7 @@ impl Workspace {
                                 .justify_end()
                                 .gap_2()
                                 .child(
-                                    ring(SheetButton::Cancel, "upd-sheet-cancel", "Cancel".into(), SHEET_CANCEL)
+                                    ring(SheetButton::Cancel, "upd-sheet-cancel", "取消".into(), SHEET_CANCEL)
                                         .on_click(cx.listener(|ws, _, window, cx| {
                                             ws.sheet_act(SheetAction::Cancel, window, cx)
                                         })),

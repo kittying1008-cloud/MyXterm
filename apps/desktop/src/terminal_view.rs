@@ -542,8 +542,7 @@ fn started_note(r: std::io::Result<()>) -> Note {
     match r {
         Ok(()) => Note {
             level: NoteLevel::Info,
-            text: "XQuartz is starting. Reconnect this tab (or open a new one) to forward X11."
-                .into(),
+            text: "XQuartz 正在启动。请重新连接此标签页或新建标签页，以启用 X11 转发。".into(),
             action: None,
         },
         Err(e) => Note {
@@ -2400,7 +2399,7 @@ impl TerminalView {
                             .rounded(px(size::R_SM))
                             .cursor_pointer()
                             .hover(|s| s.bg(c(color::HOVER)))
-                            .tooltip(crate::files_panel::tip("Dismiss", &[]))
+                            .tooltip(crate::files_panel::tip("关闭提示", &[]))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.dismiss_note(i, window, cx)
                             }))
@@ -2691,7 +2690,7 @@ impl TerminalView {
         let state = if self.exited {
             Some((
                 if self.identity.is_stream() {
-                    "DISCONNECTED"
+                    "已断开"
                 } else {
                     "EXITED"
                 },
@@ -2865,7 +2864,7 @@ impl TerminalView {
                             )
                         })
                         .child(
-                            Self::strip_button("log-retry", "Retry").on_click(cx.listener(
+                            Self::strip_button("log-retry", "重试").on_click(cx.listener(
                                 |this, _, window, cx| {
                                     this.retry_logging(cx);
                                     window.focus(&this.focus, cx);
@@ -3016,7 +3015,7 @@ impl TerminalView {
                                     d.child(
                                         Self::pane_button("pane-split-r", "split-right", focused)
                                             .tooltip(crate::files_panel::tip(
-                                                "Split right",
+                                                "向右分屏",
                                                 crate::platform::keys(
                                                     &["⌘", "D"],
                                                     &["Alt", "Shift", "="],
@@ -3029,7 +3028,7 @@ impl TerminalView {
                                     .child(
                                         Self::pane_button("pane-split-d", "split-down", focused)
                                             .tooltip(crate::files_panel::tip(
-                                                "Split down",
+                                                "向下分屏",
                                                 crate::platform::keys(
                                                     &["⇧", "⌘", "D"],
                                                     &["Alt", "Shift", "-"],
@@ -3043,7 +3042,7 @@ impl TerminalView {
                                 .child(
                                     Self::pane_button("pane-close", "close", focused)
                                         .tooltip(crate::files_panel::tip(
-                                            "Close pane",
+                                            "关闭窗格",
                                             crate::platform::keys(
                                                 &["⌘", "W"],
                                                 &["Ctrl", "Shift", "W"],
@@ -3554,8 +3553,8 @@ impl TerminalView {
         let (state, state_col) = match link.phase() {
             Phase::Failed => ("RECONNECT FAILED", color::ERROR),
             Phase::Reconnecting => ("RECONNECTING", color::ACCENT),
-            _ if link.is_by_user() => ("DISCONNECTED", color::TEXT_SECONDARY),
-            _ if self.identity.is_stream() => ("DISCONNECTED", color::WARN),
+            _ if link.is_by_user() => ("已断开", color::TEXT_SECONDARY),
+            _ if self.identity.is_stream() => ("已断开", color::WARN),
             _ => ("EXITED", color::WARN),
         };
         let dest = self.identity.default_title();
@@ -3663,7 +3662,7 @@ impl TerminalView {
             .on_key_down(cx.listener(Self::bar_key))
             .child(button(
                 "rc-reconnect",
-                "Reconnect",
+                "重新连接",
                 "R",
                 Ask::Reconnect,
                 &self.bar_focus[0],
@@ -3679,7 +3678,7 @@ impl TerminalView {
             ))
             .child(button(
                 "rc-close",
-                "Close",
+                "关闭",
                 crate::platform::key("⌘W", "Ctrl+Shift+W"),
                 Ask::Close,
                 &self.bar_focus[2],
@@ -4647,18 +4646,18 @@ mod tests {
     #[test]
     fn a_repeated_title_is_not_a_change() {
         use super::next_title;
-        let default = || "local shell".to_string();
+        let default = || "本地 shell".to_string();
         assert_eq!(
-            next_title("local shell", "vim notes".into(), default).as_deref(),
+            next_title("本地 shell", "vim notes".into(), default).as_deref(),
             Some("vim notes")
         );
         assert_eq!(next_title("vim notes", "vim notes".into(), default), None);
         assert_eq!(
             next_title("vim notes", "  ".into(), default).as_deref(),
-            Some("local shell"),
+            Some("本地 shell"),
             "a blank title is the default one"
         );
-        assert_eq!(next_title("local shell", String::new(), default), None);
+        assert_eq!(next_title("本地 shell", String::new(), default), None);
     }
 
     /// Discussion #90 (TERM-124): the selection is copied on release only with the setting on, and only when a
@@ -4935,7 +4934,7 @@ mod tests {
         assert_eq!(v[0].text, "n0", "the oldest went first");
         assert_eq!(xquartz_note().action, Some(NoteAction::StartXQuartz));
         let ok = started_note(Ok(()));
-        assert!(ok.action.is_none() && ok.text.contains("Reconnect"));
+        assert!(ok.action.is_none() && ok.text.contains("重新连接"));
         let err = started_note(Err(std::io::Error::other("nope")));
         assert!(err.level == NoteLevel::Warn && err.text.contains("nope"));
     }
@@ -5208,9 +5207,9 @@ mod pane_tests {
         let src = include_str!("terminal_view.rs");
         let src = src.split("#[cfg(test)]\nmod tests").next().unwrap_or(src);
         for (id, action, tip) in [
-            ("pane-split-r", "PaneAction::SplitRight", "\"Split right\""),
-            ("pane-split-d", "PaneAction::SplitDown", "\"Split down\""),
-            ("pane-close", "PaneAction::Close", "\"Close pane\""),
+            ("pane-split-r", "PaneAction::SplitRight", "\"向右分屏\""),
+            ("pane-split-d", "PaneAction::SplitDown", "\"向下分屏\""),
+            ("pane-close", "PaneAction::Close", "\"关闭窗格\""),
         ] {
             let at = src.find(id).unwrap_or_else(|| panic!("{id} is drawn"));
             let rest = &src[at..at + 900.min(src.len() - at)];

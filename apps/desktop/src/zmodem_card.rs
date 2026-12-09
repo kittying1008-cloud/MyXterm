@@ -233,7 +233,7 @@ impl TerminalView {
             files: true,
             directories: false,
             multiple: true,
-            prompt: Some("Send".into()),
+            prompt: Some("发送".into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(paths))) = rx.await else {
@@ -262,7 +262,7 @@ impl TerminalView {
             files: false,
             directories: true,
             multiple: false,
-            prompt: Some("Save here".into()),
+            prompt: Some("保存到此处".into()),
         });
         cx.spawn(async move |this, cx| {
             let Ok(Ok(Some(mut paths))) = rx.await else {
@@ -402,7 +402,7 @@ impl TerminalView {
                             if armed {
                                 "Send (confirm)".into()
                             } else {
-                                "Send".into()
+                                "发送".into()
                             },
                             true,
                         )
@@ -535,7 +535,7 @@ impl TerminalView {
                 }
                 if s.files.len() > LISTED {
                     lines.push((
-                        format!("and {} more", s.files.len() - LISTED),
+                        format!("以及另外 {} 项", s.files.len() - LISTED),
                         color::TEXT_SECONDARY,
                     ));
                 }
@@ -575,7 +575,7 @@ impl TerminalView {
                     );
                 }
                 buttons.push(
-                    button("zm-close", "Close".into(), false).on_click(cx.listener(
+                    button("zm-close", "关闭".into(), false).on_click(cx.listener(
                         |v, _, _, cx| {
                             if let Some(z) = &v.zm {
                                 z.pane.dismiss();

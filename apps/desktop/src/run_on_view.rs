@@ -715,7 +715,7 @@ impl RunOnView {
         for (n, id) in self.selected.iter().enumerate() {
             if n >= PICKER_ROWS {
                 chosen = chosen.child(Self::caption(format!(
-                    "and {} more",
+                    "以及另外 {} 项",
                     self.selected.len() - PICKER_ROWS
                 )));
                 break;
@@ -736,7 +736,7 @@ impl RunOnView {
                     .child(
                         ghost(
                             gpui::ElementId::Name(format!("ro-unsel-{rid}").into()),
-                            "Remove",
+                            "移除",
                         )
                         .on_click(cx.listener(move |this, _, _, cx| {
                             this.selected.retain(|s| *s != rid);
@@ -801,7 +801,7 @@ impl RunOnView {
             .child(self.filter.clone())
             .child(picker)
             .child(div().h(px(8.0)))
-            .child(div().font_weight(FontWeight::SEMIBOLD).child("Command"))
+            .child(div().font_weight(FontWeight::SEMIBOLD).child("命令"))
             .child(self.command.clone())
             .child(Self::caption(
                 "Runs once per host as an SSH exec request in the account's login shell, without a terminal: no \
@@ -974,7 +974,7 @@ impl RunOnView {
                     })),
                 ),
             };
-            row = row.child(ghost(("ro-remove", id), "Remove").on_click(cx.listener(
+            row = row.child(ghost(("ro-remove", id), "移除").on_click(cx.listener(
                 move |this, _, _, cx| {
                     if this.flow.remove_target(id).is_ok() {
                         // The plan changed: the typed count no longer applies (C3).
@@ -1058,7 +1058,7 @@ impl RunOnView {
             .collect();
         let ticks = self.flow.uses_ticks();
         let all_prod = plan.targets.iter().all(|t| t.env.counts_as_prod());
-        let mut s = Self::section("Preview")
+        let mut s = Self::section("预览")
             .child(Self::caption(header))
             .child(
                 div()
@@ -1320,7 +1320,7 @@ impl RunOnView {
         };
         let summary = results::summary(plan, self.flow.results());
         let mut s =
-            Self::section("Results").child(div().font_weight(FontWeight::MEDIUM).child(summary));
+            Self::section("结果").child(div().font_weight(FontWeight::MEDIUM).child(summary));
         if let Some(a) = &self.audit_error {
             s = s.child(div().text_color(c(color::ERROR)).child(a.clone()));
         }
@@ -1436,7 +1436,7 @@ impl RunOnView {
                         "ro-back",
                         "",
                         if matches!(step, Step::Preview) {
-                            "Edit"
+                            "编辑"
                         } else {
                             "End run here"
                         },
@@ -1482,7 +1482,7 @@ impl RunOnView {
                     Workspace::button_kind(
                         "ro-preview",
                         "chevron-right",
-                        "Preview",
+                        "预览",
                         ButtonKind::Primary,
                     )
                     .on_click(cx.listener(|this, ev: &ClickEvent, _, cx| {

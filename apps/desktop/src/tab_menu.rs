@@ -212,7 +212,7 @@ pub(crate) fn move_item<T>(v: &mut Vec<T>, from: usize, to: usize, keep: usize) 
 }
 
 /// Why Reconnect is greyed on a remote tab whose sessions are all up.
-pub(crate) const NOTHING_DROPPED: &str = "No dropped connection in this tab";
+pub(crate) const NOTHING_DROPPED: &str = "此标签页没有已断开的连接";
 
 /// Why Reopen closed tab is greyed.
 pub(crate) const NOTHING_CLOSED: &str = "No tab closed in this window yet";
@@ -242,11 +242,11 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
             } else {
                 Err(NOTHING_DROPPED)
             },
-            ..row(Action::Reconnect, "Reconnect", "r", 1)
+            ..row(Action::Reconnect, "重新连接", "r", 1)
         });
     }
     if f.kind == TabKind::Cold {
-        out.push(row(Action::ConnectTab, "Connect", "k", 1));
+        out.push(row(Action::ConnectTab, "连接", "k", 1));
     }
     // 2. The tab itself.
     if terminal {
@@ -261,7 +261,7 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
     ) {
         out.push(Row {
             shortcut: shortcut(RENAME_SHORTCUT),
-            ..row(Action::Rename, "Rename tab…", "n", 2)
+            ..row(Action::Rename, "重命名标签页…", "n", 2)
         });
     }
     if f.can_left || f.can_right {
@@ -273,12 +273,7 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
             ..row(Action::EditSession, "Edit session…", "e", 2)
         });
         if f.password {
-            out.push(row(
-                Action::ChangePassword,
-                "Change saved password…",
-                "p",
-                2,
-            ));
+            out.push(row(Action::ChangePassword, "修改已保存的密码…", "p", 2));
         }
     }
     // 3. Tools on the tab's visible pane.
@@ -294,7 +289,7 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
     if terminal {
         out.push(Row {
             shortcut: shortcut(SPLIT_RIGHT_SHORTCUT),
-            ..row(Action::SplitRight, "Split right", "s", 3)
+            ..row(Action::SplitRight, "向右分屏", "s", 3)
         });
     }
     // 4. Copy (never gated: copying acts on no host).
@@ -312,7 +307,7 @@ pub(crate) fn rows(f: &Facts) -> Vec<Row> {
     // 5. Ending, last and furthest from the pointer. Disconnect keeps the tab; live sessions always go through the
     // close sheet. Closing several tabs is one row that opens its own section, so no tab's menu passes 12 rows.
     if matches!(f.kind, TabKind::Remote | TabKind::Rdp) && f.live_remote {
-        out.push(row(Action::Disconnect, "Disconnect", "x", 5));
+        out.push(row(Action::Disconnect, "断开连接", "x", 5));
     }
     out.push(Row {
         shortcut: shortcut(key("⌘W", "Ctrl+Shift+W")),
@@ -366,13 +361,13 @@ pub(crate) fn move_rows(f: &Facts) -> Vec<Row> {
     if f.can_left {
         out.push(Row {
             shortcut: shortcut(MOVE_LEFT_SHORTCUT),
-            ..row(Action::MoveLeft, "Move tab left", "l", 1)
+            ..row(Action::MoveLeft, "标签页向左移动", "l", 1)
         });
     }
     if f.can_right {
         out.push(Row {
             shortcut: shortcut(MOVE_RIGHT_SHORTCUT),
-            ..row(Action::MoveRight, "Move tab right", "r", 1)
+            ..row(Action::MoveRight, "标签页向右移动", "r", 1)
         });
     }
     out
@@ -415,13 +410,13 @@ pub(crate) fn strip_rows(closed: usize) -> Vec<Row> {
     vec![
         Row {
             shortcut: Some(key("⌘T", "Ctrl+Shift+T")),
-            ..row(Action::NewLocal, "New local terminal", "t", 1)
+            ..row(Action::NewLocal, "新建本地终端", "t", 1)
         },
         Row {
             shortcut: Some(key("⌘N", "Ctrl+Shift+N")),
-            ..row(Action::NewSession, "New session…", "n", 1)
+            ..row(Action::NewSession, "新建会话…", "n", 1)
         },
-        row(Action::Connect, "Connect…", "c", 1),
+        row(Action::Connect, "连接…", "c", 1),
         Row {
             enabled: if closed > 0 {
                 Ok(())

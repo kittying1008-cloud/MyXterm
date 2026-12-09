@@ -440,7 +440,7 @@ impl KeysView {
                 cx,
             ),
             pass: secret("passphrase (at least 5 characters)", cx),
-            again: secret("type it again", cx),
+            again: secret("再次输入", cx),
             no_passphrase: false,
             busy: false,
             error: None,
@@ -976,17 +976,17 @@ impl KeysView {
                     .gap_2()
                     .when(!d.busy, |el| {
                         el.child(
-                            Workspace::button("deploy-cancel", "", "Cancel", false)
+                            Workspace::button("deploy-cancel", "", "取消", false)
                                 .on_click(cx.listener(|this, _, window, cx| this.close_deploy(window, cx))),
                         )
                     })
                     .child(if d.busy {
-                        Workspace::button("deploy-busy", "clock", "Adding…", true).into_any_element()
+                        Workspace::button("deploy-busy", "clock", "正在添加…", true).into_any_element()
                     } else {
                         Workspace::button(
                             "deploy-go",
                             "upload",
-                            if d.armed.is_some() { "Add key to PROD" } else { "Add key" },
+                            if d.armed.is_some() { "向 PROD 添加密钥" } else { "添加密钥" },
                             true,
                         )
                             .on_click(cx.listener(|this, _, _, cx| this.confirm_deploy(cx)))
@@ -1044,12 +1044,12 @@ impl KeysView {
                 tags.push(plate("PASSPHRASE".into(), color::OK, false).into_any_element())
             }
             Some(false) if e.private_path.is_some() => {
-                tags.push(plate("NO PASSPHRASE".into(), color::WARN, false).into_any_element())
+                tags.push(plate("无口令".into(), color::WARN, false).into_any_element())
             }
             _ => {}
         }
         if e.private_path.is_none() {
-            tags.push(plate("PUBLIC ONLY".into(), color::TEXT_SECONDARY, false).into_any_element());
+            tags.push(plate("仅公钥".into(), color::TEXT_SECONDARY, false).into_any_element());
         }
         if let Some(fmt) = e.format.filter(|f| *f != keys::KeyFormat::OpenSsh) {
             tags.push(
@@ -1060,7 +1060,7 @@ impl KeysView {
             tags.push(plate("CERT".into(), color::ACCENT, false).into_any_element());
         }
         if e.key.as_ref().is_some_and(|k| self.in_agent(&k.sha256)) {
-            tags.push(plate("IN AGENT".into(), color::ACCENT, false).into_any_element());
+            tags.push(plate("在代理中".into(), color::ACCENT, false).into_any_element());
         }
         let (line1, line2) = match &e.key {
             Some(k) => (
@@ -1184,7 +1184,7 @@ impl KeysView {
             )
             .when_some(deployable, |d, (name, info)| {
                 d.child(
-                    Workspace::button("key-deploy", "upload", "Deploy…", false)
+                    Workspace::button("key-deploy", "upload", "部署…", false)
                         .id(("deploy", i))
                         .h(px(28.0))
                         .on_click(cx.listener(move |this, _, window, cx| {
@@ -1194,12 +1194,12 @@ impl KeysView {
             })
             .when_some(public, |d, text| {
                 d.child(
-                    Workspace::button("key-copy", "copy", "Copy public key", false)
+                    Workspace::button("key-copy", "copy", "复制公钥", false)
                         .id(("copy", i))
                         .h(px(28.0))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
-                            this.notice = Some((true, "Public key copied.".into()));
+                            this.notice = Some((true, "已复制公钥。".into()));
                             cx.notify();
                         })),
                 )
@@ -1219,17 +1219,17 @@ impl KeysView {
                 .items_center()
                 .gap_3()
                 .child(div().flex_1().min_w_0().child(Self::section_title(
-                    "Keys",
+                    "密钥",
                     format!("Key files in {dir}. Private keys are never shown or copied."),
                 )))
                 .child(
-                    Workspace::button("keys-reload", "refresh", "Reload", false)
+                    Workspace::button("keys-reload", "refresh", "重新加载", false)
                         .on_click(cx.listener(|this, _, _, cx| this.reload_keys(cx))),
                 ),
         );
         s = match &self.keys {
             Load::Loading => s.child(Self::message(
-                "Reading key files…".into(),
+                "正在读取密钥文件…".into(),
                 color::TEXT_SECONDARY,
             )),
             Load::Failed(e) => s.child(Self::message(
@@ -1237,8 +1237,7 @@ impl KeysView {
                 color::WARN,
             )),
             Load::Ready(scan) if scan.entries.is_empty() => s.child(Self::message(
-                "No SSH keys yet. Generate one (G); it is written to ~/.ssh with the usual name."
-                    .into(),
+                "尚无 SSH 密钥。按 G 生成，将以常用文件名写入 ~/.ssh。".into(),
                 color::TEXT_SECONDARY,
             )),
             Load::Ready(scan) => {
@@ -1262,8 +1261,8 @@ impl KeysView {
 
     fn agent_section(&self, cx: &mut Context<Self>) -> gpui::Div {
         let label = match self.agent {
-            AgentState::NotAsked => "Ask the agent",
-            _ => "Ask again",
+            AgentState::NotAsked => "查询代理",
+            _ => "重新查询",
         };
         let mut s = div().flex().flex_col().gap_2().child(
             div()
@@ -1271,7 +1270,7 @@ impl KeysView {
                 .items_center()
                 .gap_3()
                 .child(div().flex_1().min_w_0().child(Self::section_title(
-                    "Agent",
+                    "代理",
                     "Keys held by your SSH agent (SSH_AUTH_SOCK; on Windows the OpenSSH agent or Pageant). Asked only when you click: some agents show an unlock window.".into(),
                 )))
                 .child(
@@ -1473,11 +1472,11 @@ impl KeysView {
                 .items_center()
                 .gap_3()
                 .child(div().flex_1().min_w_0().child(Self::section_title(
-                    "Known hosts",
+                    "已知主机",
                     format!("Host keys MyXterm checks against, from {path}. A changed key is always refused when connecting; nothing here replaces a key."),
                 )))
                 .child(
-                    Workspace::button("kh-reload", "refresh", "Reload", false)
+                    Workspace::button("kh-reload", "refresh", "重新加载", false)
                         .on_click(cx.listener(|this, _, _, cx| this.reload_hosts(cx))),
                 ),
         );
@@ -1493,10 +1492,16 @@ impl KeysView {
             true,
         ));
         s = match &self.hosts {
-            Load::Loading => s.child(Self::message("Reading known_hosts…".into(), color::TEXT_SECONDARY)),
-            Load::Failed(e) => s.child(Self::message(format!("Couldn't read {path}: {e}"), color::WARN)),
+            Load::Loading => s.child(Self::message(
+                "正在读取 known_hosts…".into(),
+                color::TEXT_SECONDARY,
+            )),
+            Load::Failed(e) => s.child(Self::message(
+                format!("Couldn't read {path}: {e}"),
+                color::WARN,
+            )),
             Load::Ready(f) if f.lines.is_empty() => s.child(Self::message(
-                "No known hosts yet. A host is added when you choose \u{201c}Trust and save\u{201d} on its first connection.".into(),
+                "尚无已知主机。首次连接时选择“信任并保存”即可添加。".into(),
                 color::TEXT_SECONDARY,
             )),
             Load::Ready(f) => {
@@ -1525,29 +1530,49 @@ impl KeysView {
                         )
                         .when_some(host_action, |d, (h, p, lines)| {
                             let name = myxterm_ssh::lookup_name(&h, p);
-                            let label = format!("Remove host {name} ({} line{})…", lines.len(), if lines.len() == 1 { "" } else { "s" });
+                            let label = format!(
+                                "Remove host {name} ({} line{})…",
+                                lines.len(),
+                                if lines.len() == 1 { "" } else { "s" }
+                            );
                             d.child(
-                                Workspace::button_kind("kh-remove-host", "trash", label, crate::workspace::ButtonKind::Danger)
-                                    .on_click(cx.listener(move |this, _, window, cx| {
-                                        this.open_card(format!("Remove every entry for {name}"), lines.clone(), window, cx)
-                                    })),
+                                Workspace::button_kind(
+                                    "kh-remove-host",
+                                    "trash",
+                                    label,
+                                    crate::workspace::ButtonKind::Danger,
+                                )
+                                .on_click(cx.listener(
+                                    move |this, _, window, cx| {
+                                        this.open_card(
+                                            format!("Remove every entry for {name}"),
+                                            lines.clone(),
+                                            window,
+                                            cx,
+                                        )
+                                    },
+                                )),
                             )
                         }),
                 );
                 if self.shown.is_empty() {
-                    s.child(Self::message("Nothing matches the filter.".into(), color::TEXT_SECONDARY))
+                    s.child(Self::message("没有匹配项。".into(), color::TEXT_SECONDARY))
                 } else {
                     let rows = self.shown.len();
                     s.child(
-                        Self::panel().h(px(LIST_H.min(rows as f32 * ROW_H + 2.0))).child(
-                            uniform_list(
-                                "known-hosts",
-                                rows,
-                                cx.processor(|this: &mut Self, range, _window, cx| this.host_rows(range, cx)),
-                            )
-                            .track_scroll(&self.kh_scroll)
-                            .size_full(),
-                        ),
+                        Self::panel()
+                            .h(px(LIST_H.min(rows as f32 * ROW_H + 2.0)))
+                            .child(
+                                uniform_list(
+                                    "known-hosts",
+                                    rows,
+                                    cx.processor(|this: &mut Self, range, _window, cx| {
+                                        this.host_rows(range, cx)
+                                    }),
+                                )
+                                .track_scroll(&self.kh_scroll)
+                                .size_full(),
+                            ),
                     )
                 }
             }
@@ -1622,30 +1647,26 @@ impl KeysView {
             .flex()
             .gap_2()
             .child(
-                chip(
-                    "pp-yes",
-                    "Passphrase (recommended)",
-                    !no_pass,
-                    GenStop::WithPassphrase,
-                )
-                .on_click(cx.listener(|this, _, _, cx| {
-                    if let Some(f) = this.form.as_mut() {
-                        f.no_passphrase = false;
-                    }
-                    cx.notify();
-                })),
+                chip("pp-yes", "口令（推荐）", !no_pass, GenStop::WithPassphrase).on_click(
+                    cx.listener(|this, _, _, cx| {
+                        if let Some(f) = this.form.as_mut() {
+                            f.no_passphrase = false;
+                        }
+                        cx.notify();
+                    }),
+                ),
             )
             .child(
-                chip("pp-no", "No passphrase", no_pass, GenStop::NoPassphrase).on_click(
-                    cx.listener(|this, _, _, cx| {
+                chip("pp-no", "无私钥口令", no_pass, GenStop::NoPassphrase).on_click(cx.listener(
+                    |this, _, _, cx| {
                         if let Some(f) = this.form.as_mut() {
                             f.no_passphrase = true;
                             f.pass.update(cx, |t, cx| t.clear(cx));
                             f.again.update(cx, |t, cx| t.clear(cx));
                         }
                         cx.notify();
-                    }),
-                ),
+                    },
+                )),
             );
         let mut d = div()
             .on_key_down(cx.listener(Self::on_form_key))
@@ -1674,17 +1695,17 @@ impl KeysView {
                     .text_size(px(14.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c(color::TEXT))
-                    .child("Generate an SSH key"),
+                    .child("生成 SSH 密钥"),
             )
-            .child(row("Type", types.into_any_element()))
-            .child(row("File name", input(&f.name, window, cx)))
-            .child(row("Comment", input(&f.comment, window, cx)))
-            .child(row("Protection", pass_mode.into_any_element()));
+            .child(row("类型", types.into_any_element()))
+            .child(row("文件名", input(&f.name, window, cx)))
+            .child(row("备注", input(&f.comment, window, cx)))
+            .child(row("保护方式", pass_mode.into_any_element()));
         if !no_pass {
             d = d
                 // Secret fields draw their own box (and their keyboard-layout / Caps Lock hint under it).
-                .child(row("Passphrase", f.pass.clone().into_any_element()))
-                .child(row("Again", f.again.clone().into_any_element()));
+                .child(row("密钥口令", f.pass.clone().into_any_element()))
+                .child(row("再次输入", f.again.clone().into_any_element()));
         } else {
             d = d.child(Self::message(
                 "Anyone who gets a copy of the key file can use it. Prefer a passphrase, or keep the key in your agent.".into(),
@@ -1707,7 +1728,7 @@ impl KeysView {
                 .gap_2()
                 .when(!f.busy, |d| {
                     d.child(
-                        Workspace::button("gen-cancel", "", "Cancel", false)
+                        Workspace::button("gen-cancel", "", "取消", false)
                             .track_focus(&f.stop_handle(GenStop::Cancel, cx))
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.close_form(window, cx)),
@@ -1715,9 +1736,9 @@ impl KeysView {
                     )
                 })
                 .child(if f.busy {
-                    Workspace::button("gen-busy", "clock", "Generating…", true).into_any_element()
+                    Workspace::button("gen-busy", "clock", "正在生成…", true).into_any_element()
                 } else {
-                    Workspace::button("gen-go", "key", "Generate", true)
+                    Workspace::button("gen-go", "key", "生成", true)
                         .track_focus(&f.stop_handle(GenStop::Generate, cx))
                         .on_click(cx.listener(|this, _, window, cx| this.submit_form(window, cx)))
                         .into_any_element()
@@ -1789,11 +1810,11 @@ impl KeysView {
                     .justify_end()
                     .gap_2()
                     .child(
-                        Workspace::button("kh-cancel", "", "Keep", false)
+                        Workspace::button("kh-cancel", "", "保留", false)
                             .on_click(cx.listener(|this, _, window, cx| this.close_card(window, cx))),
                     )
                     .child(
-                        Workspace::button_kind("kh-confirm", "trash", "Remove", crate::workspace::ButtonKind::Danger)
+                        Workspace::button_kind("kh-confirm", "trash", "移除", crate::workspace::ButtonKind::Danger)
                             .on_click(cx.listener(|this, _, window, cx| this.confirm_card(window, cx))),
                     ),
             )
@@ -1818,7 +1839,7 @@ impl Render for KeysView {
                             .text_size(px(20.0))
                             .font_weight(FontWeight::SEMIBOLD)
                             .text_color(c(color::TEXT))
-                            .child("SSH keys"),
+                            .child("SSH 密钥"),
                     )
                     .child(
                         div()
@@ -1829,7 +1850,7 @@ impl Render for KeysView {
             )
             .when(self.form.is_none(), |d| {
                 d.child(
-                    Workspace::button("keys-gen", "plus", "Generate key", true)
+                    Workspace::button("keys-gen", "plus", "生成密钥", true)
                         .on_click(cx.listener(|this, _, window, cx| this.open_form(window, cx))),
                 )
             });
@@ -1882,8 +1903,8 @@ impl Render for KeysView {
 /// What Keys > New key says when the passphrase pair is refused ([`crate::secure_input::check_again`]).
 fn passphrase_refused(why: Again) -> &'static str {
     match why {
-        Again::Empty => "Enter a passphrase, or choose \u{201c}No passphrase\u{201d}.",
-        Again::Mismatch => "The two passphrases don't match. Type them again.",
+        Again::Empty => "请输入口令，或选择“无私钥口令”。",
+        Again::Mismatch => "两次口令不一致，请重新输入。",
         Again::Composing => crate::secure_input::COMPOSING_TEXT,
         Again::Dropped => crate::secure_input::DROPPED_TEXT,
     }
@@ -1897,8 +1918,8 @@ mod tests {
     /// generator starts, with the keyboard back in the first field.
     #[test]
     fn the_passphrase_pair_uses_the_shared_rule() {
-        assert!(passphrase_refused(Again::Mismatch).contains("don't match"));
-        assert!(passphrase_refused(Again::Empty).contains("No passphrase"));
+        assert!(passphrase_refused(Again::Mismatch).contains("不一致"));
+        assert!(passphrase_refused(Again::Empty).contains("无私钥口令"));
         assert_eq!(
             passphrase_refused(Again::Composing),
             crate::secure_input::COMPOSING_TEXT

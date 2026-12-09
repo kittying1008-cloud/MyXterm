@@ -93,7 +93,7 @@ pub(super) fn summary_lines(
             if p.passwords == 1 { "was" } else { "were" }
         )
     } else {
-        "Passwords are never imported.".to_string()
+        "不会导入密码。".to_string()
     });
     lines
 }
@@ -117,17 +117,11 @@ impl Workspace {
     ) {
         self.menu = None;
         let (files, directories, prompt) = match source {
-            ImportSource::MobaXterm => (true, false, "Import MobaXterm sessions"),
-            ImportSource::Putty => (
-                true,
-                true,
-                "Import PuTTY sessions (.reg or sessions folder)",
-            ),
-            ImportSource::SecureCrt => (
-                true,
-                true,
-                "Import SecureCRT sessions (XML or Config folder)",
-            ),
+            ImportSource::MobaXterm => (true, false, "导入 MobaXterm 会话"),
+            ImportSource::Putty => (true, true, "导入 PuTTY 会话（.reg 文件或会话目录）"),
+            ImportSource::SecureCrt => {
+                (true, true, "导入 SecureCRT 会话（XML 文件或 Config 目录）")
+            }
         };
         let rx = cx.prompt_for_paths(gpui::PathPromptOptions {
             files,
@@ -204,7 +198,7 @@ impl Workspace {
     /// so and asks nothing.
     fn ask_import(&mut self, p: PendingImport, window: &mut Window, cx: &mut Context<Self>) {
         let Some(store) = self.store.as_ref() else {
-            self.banner = Some("Saved sessions are unavailable.".into());
+            self.banner = Some("已保存的会话当前不可用。".into());
             cx.notify();
             return;
         };
@@ -218,7 +212,7 @@ impl Workspace {
                 p.skipped.len()
             );
             if p.passwords > 0 {
-                m.push_str(" Passwords are never imported.");
+                m.push_str(" 不会导入密码。");
             }
             self.info = Some(m);
             cx.notify();
@@ -233,7 +227,7 @@ impl Workspace {
                 ),
                 lines: summary_lines(&p, &preview),
                 prod: 0,
-                button: format!("Import {n}"),
+                button: format!("导入 {n} 项"),
                 action: sidebar_tree::ConfirmAction::Import(Box::new(p)),
                 on_confirm: false,
             },
@@ -265,12 +259,12 @@ impl Workspace {
                         " {passwords} saved password(s) were not imported: add them as credentials."
                     ));
                 } else {
-                    m.push_str(" Passwords are never imported.");
+                    m.push_str(" 不会导入密码。");
                 }
                 m
             }
-            Some(Err(e)) => format!("Couldn't save imported sessions: {e}"),
-            None => "Saved sessions are unavailable.".to_string(),
+            Some(Err(e)) => format!("无法保存导入的会话：{e}"),
+            None => "已保存的会话当前不可用。".to_string(),
         };
         if toasts::is_warning(&message) {
             self.banner = Some(message);
@@ -348,10 +342,7 @@ mod tests {
         };
         assert_eq!(
             summary_lines(&plain, &one),
-            [
-                "1 new SSH session, at the top level.",
-                "Passwords are never imported.",
-            ]
+            ["1 new SSH session, at the top level.", "不会导入密码。",]
         );
     }
 

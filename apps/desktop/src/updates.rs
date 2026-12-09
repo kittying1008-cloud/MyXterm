@@ -474,7 +474,9 @@ impl Updater {
             return Some(target::STORE_UPDATES.into());
         }
         if !myxterm_update::has_checker() || self.kind == InstallKind::Flatpak {
-            return Some("Updates are delivered by Flatpak.".into());
+            return Some(
+                "此为本地中文定制版，自动更新已停用。升级官方版本后需重新适配汉化。".into(),
+            );
         }
         if self.anchors.is_none() {
             return Some("Updates are not configured for this build (no signing keys yet).".into());

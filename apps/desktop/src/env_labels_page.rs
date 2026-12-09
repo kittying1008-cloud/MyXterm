@@ -397,64 +397,62 @@ impl Workspace {
             let n = usage(&entries, &name);
             let (n1, n2, n3) = (name.clone(), name.clone(), name.clone());
             let prod = l.production_like;
-            card =
-                card.child(
-                    row()
-                        .child(
-                            div()
-                                .w(px(150.0))
-                                .flex_none()
-                                .child(env_plate(&name, false)),
-                        )
-                        .child(Self::env_swatches(
-                            &format!("envl-{i}"),
-                            l.colour,
-                            cx,
-                            move |ws, colour, cx| {
-                                ws.env_label_change(n1.clone(), |l| l.colour = colour, cx)
-                            },
-                        ))
-                        .child(
-                            div()
-                                .flex_1()
-                                .flex()
-                                .items_center()
-                                .gap_2()
-                                .child(Self::env_switch(
-                                    ("envl-prod", i),
-                                    prod,
-                                    cx,
-                                    move |ws, cx| {
-                                        ws.env_label_change(
-                                            n2.clone(),
-                                            |l| l.production_like = !l.production_like,
-                                            cx,
-                                        )
-                                    },
-                                ))
-                                .child(div().text_color(c(color::TEXT_SECONDARY)).child(if prod {
-                                    "Production-like: PROD guards"
-                                } else {
-                                    "Production-like"
-                                })),
-                        )
-                        .child(
-                            div()
-                                .flex_none()
-                                .text_color(c(color::TEXT_SECONDARY))
-                                .child(match n {
-                                    0 => "unused".to_string(),
-                                    1 => "1 session".to_string(),
-                                    n => format!("{n} sessions"),
-                                }),
-                        )
-                        .child(
-                            Self::button_kind(("envl-del", i), "", "Delete", ButtonKind::Ghost)
-                                .on_click(cx.listener(move |ws, _, _, cx| {
-                                    ws.env_label_delete(n3.clone(), cx)
-                                })),
+            card = card.child(
+                row()
+                    .child(
+                        div()
+                            .w(px(150.0))
+                            .flex_none()
+                            .child(env_plate(&name, false)),
+                    )
+                    .child(Self::env_swatches(
+                        &format!("envl-{i}"),
+                        l.colour,
+                        cx,
+                        move |ws, colour, cx| {
+                            ws.env_label_change(n1.clone(), |l| l.colour = colour, cx)
+                        },
+                    ))
+                    .child(
+                        div()
+                            .flex_1()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .child(Self::env_switch(
+                                ("envl-prod", i),
+                                prod,
+                                cx,
+                                move |ws, cx| {
+                                    ws.env_label_change(
+                                        n2.clone(),
+                                        |l| l.production_like = !l.production_like,
+                                        cx,
+                                    )
+                                },
+                            ))
+                            .child(div().text_color(c(color::TEXT_SECONDARY)).child(if prod {
+                                "Production-like: PROD guards"
+                            } else {
+                                "视为生产环境"
+                            })),
+                    )
+                    .child(
+                        div()
+                            .flex_none()
+                            .text_color(c(color::TEXT_SECONDARY))
+                            .child(match n {
+                                0 => "unused".to_string(),
+                                1 => "1 session".to_string(),
+                                n => format!("{n} sessions"),
+                            }),
+                    )
+                    .child(
+                        Self::button_kind(("envl-del", i), "", "删除", ButtonKind::Ghost).on_click(
+                            cx.listener(move |ws, _, _, cx| ws.env_label_delete(n3.clone(), cx)),
                         ),
-                );
+                    ),
+            );
         }
         if labels.is_empty() {
             card = card.child(
@@ -498,7 +496,7 @@ impl Workspace {
                         .child(
                             div()
                                 .text_color(c(color::TEXT_SECONDARY))
-                                .child("Production-like"),
+                                .child("视为生产环境"),
                         ),
                 )
                 .child(

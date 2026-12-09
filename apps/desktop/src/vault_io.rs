@@ -237,8 +237,8 @@ mod tests {
 
     #[test]
     fn the_slow_message_names_the_store_and_says_nothing_went_elsewhere() {
-        let t = slow_text("macOS Keychain");
-        assert!(t.contains("macOS Keychain") && t.contains("15 seconds"));
+        let t = slow_text("macOS 钥匙串");
+        assert!(t.contains("macOS 钥匙串") && t.contains("15 seconds"));
         assert!(t.contains("nothing is saved anywhere else"));
     }
 

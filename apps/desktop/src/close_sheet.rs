@@ -116,31 +116,30 @@ impl Sharing {
         let mut parts = Vec::new();
         if self.files > 0 {
             parts.push(if self.files == 1 {
-                "the Files panel".to_string()
+                "文件面板".to_string()
             } else {
-                format!("{} Files panels", self.files)
+                format!("{} 个文件面板", self.files)
             });
         }
         for c in &self.commanders {
-            parts.push(format!("the Commander tab \u{201c}{c}\u{201d}"));
+            parts.push(format!("Commander 标签页“{c}”"));
         }
         if self.transfers > 0 {
             parts.push(format!(
-                "{} in progress (cancelled, partial files removed)",
-                plural(self.transfers, "transfer", "transfers")
+                "{}正在传输（将取消并移除未完成文件）",
+                plural(self.transfers, "项传输", "项传输")
             ));
         }
         if self.operations > 0 {
             parts.push(format!(
-                "{} in progress (stops part-way)",
-                plural(self.operations, "file operation", "file operations")
+                "{}正在进行（将中途停止）",
+                plural(self.operations, "项文件操作", "项文件操作")
             ));
         }
         if self.tunnels > 0 {
             parts.push(format!(
-                "{} (connections through {} drop)",
-                plural(self.tunnels, "running tunnel", "running tunnels"),
-                if self.tunnels == 1 { "it" } else { "them" }
+                "{}（经过隧道的连接将断开）",
+                plural(self.tunnels, "条正在运行的隧道", "条正在运行的隧道")
             ));
         }
         match parts.len() {
@@ -148,7 +147,7 @@ impl Sharing {
             1 => parts.remove(0),
             n => {
                 let last = parts.remove(n - 1);
-                format!("{} and {last}", parts.join(", "))
+                format!("{}及{last}", parts.join("、"))
             }
         }
     }
@@ -167,22 +166,21 @@ pub(crate) fn disconnect_asks(live: &[LivePane], sharing: &Sharing) -> bool {
 pub(crate) fn disconnect_sheet(tab: &str, live: &[LivePane], sharing: &Sharing) -> Sheet {
     let mut s = sheet(&Scope::Tab(tab.to_string()), live);
     // Same names, plates and host lines as Close; the verb and the consequences differ.
-    s.title = s.title.replacen("Close", "Disconnect", 1);
+    s.title = s.title.replacen("关闭", "断开连接", 1);
     let n = live.iter().filter(|p| p.remote.is_some()).count();
     s.body = if n == 0 {
-        "The session has already ended.".to_string()
+        "会话已结束。".to_string()
     } else {
         format!(
-            "{} will end, with anything still running in {}. The tab stays open with its output and Reconnect:",
-            plural(n, "remote session", "remote sessions"),
-            if n == 1 { "it" } else { "them" }
+            "{}将结束，其中运行的任务将停止。标签页将保留输出和“重新连接”按钮：",
+            plural(n, "个远程会话", "个远程会话")
         )
     };
     let stops = sharing.phrase();
     s.tail = if stops.is_empty() {
         String::new()
     } else {
-        format!("Also stops: {stops}.")
+        format!("同时停止：{stops}。")
     };
     s
 }
@@ -193,20 +191,16 @@ pub(crate) fn sheet_with_runs(scope: &Scope, live: &[LivePane], runs: usize) -> 
     if runs == 0 {
         return sheet(scope, live);
     }
-    let cancelled = format!(
-        "{} on hosts in progress {} cancelled.",
-        plural(runs, "run", "runs"),
-        if runs == 1 { "is" } else { "are" }
-    );
+    let cancelled = format!("{}正在执行的主机任务将取消。", plural(runs, "个", "个"));
     if live.is_empty() {
         let what = match scope {
-            Scope::Pane => "this pane".to_string(),
+            Scope::Pane => "此窗格".to_string(),
             Scope::Tab(t) => format!("\u{201c}{t}\u{201d}"),
-            Scope::Tabs(n) => format!("{n} tabs"),
+            Scope::Tabs(n) => format!("{n} 个标签页"),
             Scope::Quit => "MyXterm".to_string(),
         };
         return Sheet {
-            title: format!("Close {what}?"),
+            title: format!("关闭 {what}？"),
             body: cancelled,
             hosts: Vec::new(),
             more: 0,
@@ -229,8 +223,8 @@ pub(crate) fn quit_sheet(live: &[LivePane], runs: usize, work: &Sharing) -> Shee
     let stops = work.phrase();
     if live.is_empty() && runs == 0 {
         return Sheet {
-            title: "Quit MyXterm?".to_string(),
-            body: format!("Quitting stops {stops}."),
+            title: "退出 MyXterm？".to_string(),
+            body: format!("退出将停止{stops}。"),
             hosts: Vec::new(),
             more: 0,
             tail: String::new(),
@@ -239,7 +233,7 @@ pub(crate) fn quit_sheet(live: &[LivePane], runs: usize, work: &Sharing) -> Shee
     }
     let mut s = sheet_with_runs(&Scope::Quit, live, runs);
     if !stops.is_empty() {
-        let also = format!("Also stops: {stops}.");
+        let also = format!("同时停止：{stops}。");
         s.tail = if s.tail.is_empty() {
             also
         } else {
@@ -262,16 +256,16 @@ pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
 
     if remotes.is_empty() {
         let what = match scope {
-            Scope::Pane => "this pane".to_string(),
+            Scope::Pane => "此窗格".to_string(),
             Scope::Tab(t) => format!("\u{201c}{t}\u{201d}"),
-            Scope::Tabs(n) => format!("{n} tabs"),
+            Scope::Tabs(n) => format!("{n} 个标签页"),
             Scope::Quit => "MyXterm".to_string(),
         };
         return Sheet {
-            title: format!("Close {what}?"),
+            title: format!("关闭 {what}？"),
             body: format!(
-                "{} will be disconnected. Anything still running there stops.",
-                plural(live.len(), "live session", "live sessions")
+                "{}将断开连接，其中运行的任务将停止。",
+                plural(live.len(), "个活动会话", "个活动会话")
             ),
             hosts: Vec::new(),
             more: 0,
@@ -306,19 +300,19 @@ pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
     let named = match names.len() {
         1 => format!("\u{201c}{}\u{201d}", names[0]),
         n => format!(
-            "\u{201c}{}\u{201d} and {}",
+            "“{}”及{}",
             names[0],
-            plural(n - 1, "other host", "other hosts")
+            plural(n - 1, "台其他主机", "台其他主机")
         ),
     };
     let title = match scope {
-        Scope::Pane | Scope::Tab(_) => format!("Close {named}{env}?"),
-        Scope::Tabs(n) => format!("Close {n} tabs{env}?"),
-        Scope::Quit => format!("Close MyXterm{env}?"),
+        Scope::Pane | Scope::Tab(_) => format!("关闭{named}{env}？"),
+        Scope::Tabs(n) => format!("关闭 {n} 个标签页{env}？"),
+        Scope::Quit => format!("关闭 MyXterm{env}？"),
     };
     let body = format!(
-        "{} will be disconnected:",
-        plural(remotes.len(), "live remote session", "live remote sessions")
+        "{}将断开连接：",
+        plural(remotes.len(), "个活动远程会话", "个活动远程会话")
     );
     // Bounded, but a PROD host is never folded into "and N more" (TAB_MENU_R1 M2: close confirms with host name):
     // when the list is cut, every PROD line is kept, first, and the other lines fill what is left.
@@ -335,12 +329,11 @@ pub(crate) fn sheet(scope: &Scope, live: &[LivePane]) -> Sheet {
     };
     let tail = if locals > 0 {
         format!(
-            "{} also {}. Anything still running stops.",
-            plural(locals, "local shell", "local shells"),
-            if locals == 1 { "closes" } else { "close" }
+            "{}也将关闭，其中运行的任务将停止。",
+            plural(locals, "个本地 shell", "个本地 shell")
         )
     } else {
-        "Anything still running there stops.".to_string()
+        "其中仍在运行的任务将停止。".to_string()
     };
     Sheet {
         title,
@@ -380,8 +373,8 @@ mod tests {
             &Scope::Pane,
             &[ssh("fw-edge-01", "admin@192.0.2.1", None, Some("prod"))],
         );
-        assert_eq!(s.title, "Close \u{201c}fw-edge-01\u{201d} (PROD)?");
-        assert_eq!(s.body, "1 live remote session will be disconnected:");
+        assert_eq!(s.title, "关闭“fw-edge-01” (PROD)？");
+        assert_eq!(s.body, "1 个活动远程会话将断开连接：");
         assert_eq!(s.hosts.len(), 1);
         assert_eq!(s.hosts[0].text(), "admin@192.0.2.1");
         assert_eq!(s.hosts[0].env.as_deref(), Some("prod"));
@@ -400,7 +393,7 @@ mod tests {
                 Some("staging"),
             )],
         );
-        assert_eq!(s.title, "Close \u{201c}core-sw\u{201d} (STG)?");
+        assert_eq!(s.title, "关闭“core-sw” (STG)？");
         assert_eq!(s.hosts[0].text(), "netops@10.0.0.2 via bastion,dmz-jump");
         assert!(!s.prod);
     }
@@ -415,20 +408,14 @@ mod tests {
                 local(),
             ],
         );
-        assert_eq!(
-            s.title,
-            "Close \u{201c}lab-1\u{201d} and 1 other host (PROD)?"
-        );
-        assert_eq!(s.body, "2 live remote sessions will be disconnected:");
+        assert_eq!(s.title, "关闭“lab-1”及1 台其他主机 (PROD)？");
+        assert_eq!(s.body, "2 个活动远程会话将断开连接：");
         let lines: Vec<String> = s.hosts.iter().map(HostLine::text).collect();
         assert_eq!(lines, ["root@lab-1", "admin@192.0.2.1"]);
         // Each line keeps its own pane's environment, never the tab's.
         assert_eq!(s.hosts[0].env.as_deref(), Some("lab"));
         assert_eq!(s.hosts[1].env.as_deref(), Some("prod"));
-        assert_eq!(
-            s.tail,
-            "1 local shell also closes. Anything still running stops."
-        );
+        assert_eq!(s.tail, "1 个本地 shell也将关闭，其中运行的任务将停止。");
         assert!(s.prod);
     }
 
@@ -441,8 +428,8 @@ mod tests {
                 ssh("db", "pg@db1", None, Some("prod")),
             ],
         );
-        assert_eq!(s.title, "Close \u{201c}db\u{201d} (PROD)?");
-        assert_eq!(s.body, "2 live remote sessions will be disconnected:");
+        assert_eq!(s.title, "关闭“db” (PROD)？");
+        assert_eq!(s.body, "2 个活动远程会话将断开连接：");
         assert_eq!(s.hosts.len(), 1);
         assert_eq!(s.hosts[0].text(), "pg@db1 (2 panes)");
     }
@@ -450,7 +437,7 @@ mod tests {
     #[test]
     fn unclassified_hosts_have_no_environment_suffix() {
         let s = sheet(&Scope::Pane, &[ssh("box", "me@box", None, None)]);
-        assert_eq!(s.title, "Close \u{201c}box\u{201d}?");
+        assert_eq!(s.title, "关闭“box”？");
         assert!(!s.prod);
     }
 
@@ -472,21 +459,19 @@ mod tests {
             .is_empty()
         );
         let s = quit_sheet(&[], 0, &work);
-        assert_eq!(s.title, "Quit MyXterm?");
+        assert_eq!(s.title, "退出 MyXterm？");
         assert_eq!(
             s.body,
-            "Quitting stops 1 transfer in progress (cancelled, partial files removed) and 2 running tunnels \
-             (connections through them drop)."
+            "退出将停止1 项传输正在传输（将取消并移除未完成文件）及2 条正在运行的隧道（经过隧道的连接将断开）。"
         );
         assert!(!s.prod);
         let live = [ssh("db", "pg@db", None, Some("prod"))];
         let s = quit_sheet(&live, 0, &work);
         assert!(s.prod);
-        assert!(s.title.starts_with("Close MyXterm"), "{}", s.title);
+        assert!(s.title.starts_with("关闭 MyXterm"), "{}", s.title);
         assert!(
             s.tail.ends_with(
-                "Also stops: 1 transfer in progress (cancelled, partial files removed) and 2 running tunnels \
-                 (connections through them drop)."
+                "同时停止：1 项传输正在传输（将取消并移除未完成文件）及2 条正在运行的隧道（经过隧道的连接将断开）。"
             ),
             "{}",
             s.tail
@@ -504,15 +489,15 @@ mod tests {
             .map(|i| ssh(&format!("h{i}"), &format!("u@h{i}"), None, None))
             .collect();
         let s = sheet(&Scope::Tabs(10), &live);
-        assert_eq!(s.title, "Close 10 tabs?");
+        assert_eq!(s.title, "关闭 10 个标签页？");
         assert_eq!(s.hosts.len(), MAX_HOST_LINES);
         assert_eq!(s.more, 10 - MAX_HOST_LINES);
         let mut live = live;
         live.push(ssh("p", "u@p", None, Some("production")));
         let s = sheet(&Scope::Quit, &live);
-        assert_eq!(s.title, "Close MyXterm (PROD)?");
+        assert_eq!(s.title, "关闭 MyXterm (PROD)？");
         assert!(s.prod);
-        assert_eq!(s.body, "11 live remote sessions will be disconnected:");
+        assert_eq!(s.body, "11 个活动远程会话将断开连接：");
     }
 
     #[test]
@@ -555,17 +540,15 @@ mod tests {
             tunnels: 0,
         };
         let s = disconnect_sheet("db", &[ssh("db", "pg@db", None, Some("prod"))], &sharing);
-        assert_eq!(s.title, "Disconnect \u{201c}db\u{201d} (PROD)?");
+        assert_eq!(s.title, "断开连接“db” (PROD)？");
         assert_eq!(
             s.body,
-            "1 remote session will end, with anything still running in it. The tab stays open with its output \
-             and Reconnect:"
+            "1 个远程会话将结束，其中运行的任务将停止。标签页将保留输出和“重新连接”按钮："
         );
         assert_eq!(s.hosts[0].text(), "pg@db");
         assert_eq!(
             s.tail,
-            "Also stops: the Files panel, the Commander tab \u{201c}Commander \u{b7} pg@db\u{201d} and 2 transfers \
-             in progress (cancelled, partial files removed)."
+            "同时停止：文件面板、Commander 标签页“Commander · pg@db”及2 项传输正在传输（将取消并移除未完成文件）。"
         );
         assert!(s.prod);
         let s = disconnect_sheet(
@@ -576,8 +559,8 @@ mod tests {
                 ..Sharing::default()
             },
         );
-        assert_eq!(s.title, "Disconnect \u{201c}web\u{201d}?");
-        assert!(s.tail.starts_with("Also stops: 1 transfer in progress"));
+        assert_eq!(s.title, "断开连接“web”？");
+        assert!(s.tail.starts_with("同时停止：1 项传输正在传输"));
         let s = disconnect_sheet(
             "web",
             &[ssh("web", "u@web", None, None)],
@@ -586,13 +569,10 @@ mod tests {
                 ..Sharing::default()
             },
         );
-        assert_eq!(
-            s.tail,
-            "Also stops: 2 file operations in progress (stops part-way)."
-        );
+        assert_eq!(s.tail, "同时停止：2 项文件操作正在进行（将中途停止）。");
         assert_eq!(
             disconnect_sheet("web", &[], &Sharing::default()).body,
-            "The session has already ended."
+            "会话已结束。"
         );
     }
 
@@ -623,18 +603,17 @@ mod tests {
     #[test]
     fn a_running_run_on_hosts_is_named() {
         let s = sheet_with_runs(&Scope::Tabs(2), &[], 1);
-        assert_eq!(s.title, "Close 2 tabs?");
-        assert_eq!(s.body, "1 run on hosts in progress is cancelled.");
+        assert_eq!(s.title, "关闭 2 个标签页？");
+        assert_eq!(s.body, "1 个正在执行的主机任务将取消。");
         let s = sheet_with_runs(&Scope::Tabs(3), &[ssh("a", "u@a", None, None)], 2);
         assert!(
-            s.tail
-                .ends_with("2 runs on hosts in progress are cancelled."),
+            s.tail.ends_with("2 个正在执行的主机任务将取消。"),
             "{}",
             s.tail
         );
         let s = sheet_with_runs(&Scope::Tabs(3), &[local()], 1);
         assert!(
-            s.body.ends_with("1 run on hosts in progress is cancelled."),
+            s.body.ends_with("1 个正在执行的主机任务将取消。"),
             "{}",
             s.body
         );
@@ -647,16 +626,16 @@ mod tests {
     #[test]
     fn local_only_closes_keep_the_original_wording() {
         let s = sheet(&Scope::Pane, &[local()]);
-        assert_eq!(s.title, "Close this pane?");
-        assert_eq!(
-            s.body,
-            "1 live session will be disconnected. Anything still running there stops."
-        );
+        assert_eq!(s.title, "关闭 此窗格？");
+        assert_eq!(s.body, "1 个活动会话将断开连接，其中运行的任务将停止。");
         assert!(s.hosts.is_empty() && s.tail.is_empty());
         let s = sheet(&Scope::Tab("zsh".into()), &[local(), local()]);
-        assert_eq!(s.title, "Close \u{201c}zsh\u{201d}?");
-        assert!(s.body.starts_with("2 live sessions will be disconnected."));
-        assert_eq!(sheet(&Scope::Tabs(3), &[local()]).title, "Close 3 tabs?");
-        assert_eq!(sheet(&Scope::Quit, &[local()]).title, "Close MyXterm?");
+        assert_eq!(s.title, "关闭 “zsh”？");
+        assert!(s.body.starts_with("2 个活动会话将断开连接，"));
+        assert_eq!(
+            sheet(&Scope::Tabs(3), &[local()]).title,
+            "关闭 3 个标签页？"
+        );
+        assert_eq!(sheet(&Scope::Quit, &[local()]).title, "关闭 MyXterm？");
     }
 }

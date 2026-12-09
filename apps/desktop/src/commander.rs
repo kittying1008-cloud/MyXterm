@@ -229,7 +229,7 @@ fn what(items: &[FileEntry]) -> String {
     let dirs = items.iter().any(|e| e.is_dir);
     let size = if dirs {
         if files > 0 {
-            format!("{} + folders", human_size(files))
+            format!("{} 及文件夹", human_size(files))
         } else {
             "folders".to_string()
         }
@@ -238,7 +238,7 @@ fn what(items: &[FileEntry]) -> String {
     };
     match items {
         [one] => format!("“{}” ({size})", display_name(&one.name)),
-        many => format!("{} items ({size})", many.len()),
+        many => format!("{} 个项目（{size}）", many.len()),
     }
 }
 
@@ -248,45 +248,43 @@ pub(crate) fn op_text(card: &OpCard) -> OpText {
     let to = card.to.as_ref().map(Endpoint::describe);
     let (headline, note, button) = match card.kind {
         OpKind::Copy => (
-            format!("Copy {what}"),
-            "Each file is written to a temporary name, verified, then moved into place; existing files are asked about."
-                .to_string(),
-            "Copy".to_string(),
+            format!("复制 {what}"),
+            "每个文件先写入临时文件，校验通过后再移至目标位置；遇到现有文件会询问。".to_string(),
+            "复制".to_string(),
         ),
         OpKind::Move => (
-            format!("Move {what}"),
-            "Each source file is deleted only after its copy is verified in place; anything that fails stays where it is."
-                .to_string(),
-            "Move".to_string(),
+            format!("移动 {what}"),
+            "文件复制到目标位置并校验通过后才删除源文件；失败的文件保留在原处。".to_string(),
+            "移动".to_string(),
         ),
         OpKind::Trash => (
-            format!("Move {what} to the Trash"),
-            "You can restore them from the Trash.".to_string(),
-            "Move to Trash".to_string(),
+            format!("将 {what} 移到废纸篓"),
+            "可从废纸篓中恢复。".to_string(),
+            "移到废纸篓".to_string(),
         ),
         OpKind::Delete => {
             let n = match &card.count {
-                Some((_, Some((n, false)))) => format!(", {n} items in all"),
-                Some((_, Some((n, true)))) => format!(", more than {n} items: too many to delete here"),
-                Some((_, None)) => ", counting…".to_string(),
+                Some((_, Some((n, false)))) => format!("，共 {n} 个项目"),
+                Some((_, Some((n, true)))) => format!("，超过 {n} 个项目，无法在此删除"),
+                Some((_, None)) => "，正在统计…".to_string(),
                 None => String::new(),
             };
             let place = if card.from.side == Side::Local {
-                "There is no Trash for this folder: this is permanent."
+                "此文件夹不支持废纸篓，删除将永久生效。"
             } else {
-                "This can't be undone."
+                "此操作无法撤销。"
             };
             (
-                format!("Delete {what}{n}"),
+                format!("删除 {what}{n}"),
                 place.to_string(),
-                "Delete".to_string(),
+                "删除".to_string(),
             )
         }
     };
     OpText {
         headline,
-        from: format!("From {from}"),
-        to: to.map(|t| format!("To {t}")),
+        from: format!("来源：{from}"),
+        to: to.map(|t| format!("目标：{t}")),
         note,
         button,
     }
@@ -525,7 +523,7 @@ impl CommanderView {
 
     /// The title of the tab: "Commander · user@host".
     pub(crate) fn title(&self) -> String {
-        format!("Commander · {}", self.label)
+        format!("双栏文件管理 · {}", self.label)
     }
 
     pub(crate) fn environment(&self) -> Option<String> {
@@ -565,7 +563,7 @@ impl CommanderView {
         match side {
             Side::Local => Endpoint {
                 side,
-                identity: "This computer".into(),
+                identity: "本机".into(),
                 env: None,
                 path,
             },
@@ -636,7 +634,7 @@ impl CommanderView {
             } if generation == self.remote.generation => {
                 self.remote.loading = false;
                 self.notice = Some(format!(
-                    "{} is a file. F5 copies it to this computer.",
+                    "{} 是文件，按 F5 可复制到本机。",
                     display_name(&path)
                 ));
             }
@@ -723,16 +721,13 @@ impl CommanderView {
                     Ok(listing) => {
                         p.error = None;
                         p.note = match (listing.truncated, listing.unnamed) {
-                            (true, _) => Some(format!(
-                                "Only the first {} items are shown.",
-                                local::MAX_LOCAL_ENTRIES
-                            )),
+                            (true, _) => {
+                                Some(format!("仅显示前 {} 个项目。", local::MAX_LOCAL_ENTRIES))
+                            }
                             (false, 0) => None,
-                            (false, n) => Some(format!(
-                                "{n} item{} with names that aren't valid UTF-8 {} not shown.",
-                                if n == 1 { "" } else { "s" },
-                                if n == 1 { "is" } else { "are" }
-                            )),
+                            (false, n) => {
+                                Some(format!("有 {n} 个项目的名称不是有效 UTF-8，未显示。"))
+                            }
                         };
                         let select = p.reselect.take();
                         p.list.set_listing(
@@ -742,7 +737,7 @@ impl CommanderView {
                         );
                     }
                     Err(local::LocalError::NotADirectory(_)) => {
-                        v.notice = Some("That's a file, not a folder.".into());
+                        v.notice = Some("该项目是文件，不能作为文件夹打开。".into());
                     }
                     Err(e) => {
                         p.reselect = None;
@@ -812,11 +807,11 @@ impl CommanderView {
                     // Opening a link is the request to follow it; only a link to a folder is entered.
                     match local::link_target_dir(&full) {
                         Some(real) => self.list_local(real.display().to_string(), None, cx),
-                        None => self.notice = Some("That link doesn't lead to a folder.".into()),
+                        None => self.notice = Some("该链接的目标不是文件夹。".into()),
                     }
                 } else {
                     self.notice = Some(format!(
-                        "{} is a file. F5 copies it to {}.",
+                        "{} 是文件，按 F5 可将它复制到 {}。",
                         display_name(&e.name),
                         self.label
                     ));
@@ -830,7 +825,7 @@ impl CommanderView {
                     self.list_remote(full, None, cx);
                 } else {
                     self.notice = Some(format!(
-                        "{} is a file. F5 copies it to this computer.",
+                        "{} 是文件，按 F5 可复制到本机。",
                         display_name(&e.name)
                     ));
                 }
@@ -852,7 +847,7 @@ impl CommanderView {
         cx: &mut Context<Self>,
     ) {
         if self.conn != Conn::Ready {
-            self.notice = Some("The connection isn't ready.".into());
+            self.notice = Some("连接尚未就绪。".into());
             return;
         }
         if items.is_empty() {
@@ -1092,7 +1087,7 @@ impl CommanderView {
                             Ok(_) => {}
                             // No trash after all (a volume without one): ask again, as a permanent delete.
                             Err((Some(count), why)) => {
-                                v.notice = Some(format!("No Trash here ({why})."));
+                                v.notice = Some(format!("此处无法使用废纸篓（{why}）。"));
                                 let card = OpCard {
                                     kind: OpKind::Delete,
                                     items,
@@ -1208,7 +1203,7 @@ impl CommanderView {
                 match side {
                     Side::Remote => {
                         if join_remote(&dir, &name).is_none() {
-                            self.notice = Some(format!("“{name}” isn't a valid folder name"));
+                            self.notice = Some(format!("“{name}”不是有效的文件夹名称"));
                             return;
                         }
                         let g = self.fc.update(cx, |c, _| {
@@ -1579,7 +1574,7 @@ impl CommanderView {
                         .text_size(px(size::UI_TEXT))
                         .text_color(c(text_col))
                         .when(active, |d| d.font_weight(FontWeight::SEMIBOLD))
-                        .child("This computer"),
+                        .child("本机"),
                 )
                 .child(plate("LOCAL".into(), color::LOCAL, false)),
             Side::Remote => inner
@@ -1601,7 +1596,7 @@ impl CommanderView {
                 })
                 .child(plate("SFTP".into(), color::TEXT_TERTIARY, false))
                 .when(self.conn != Conn::Ready, |d| {
-                    d.child(plate("DISCONNECTED".into(), color::WARN, false))
+                    d.child(plate("已断开".into(), color::WARN, false))
                 })
                 .child(div().flex_1().min_w_0())
                 .child(
@@ -1614,9 +1609,9 @@ impl CommanderView {
                         .text_size(px(size::CAPTION))
                         .text_color(c(color::TEXT_TERTIARY))
                         .child(if alive {
-                            format!("via tab {}", self.source_title)
+                            format!("通过标签页 {}", self.source_title)
                         } else {
-                            "its tab was closed".to_string()
+                            "关联的标签页已关闭".to_string()
                         }),
                 ),
         };
@@ -1681,7 +1676,7 @@ impl CommanderView {
         let last = all.len() - 1;
         let mut row = row
             .cursor_text()
-            .tooltip(tip("Edit path", keys::EDIT_PATH_CAPS))
+            .tooltip(tip("编辑路径", keys::EDIT_PATH_CAPS))
             .on_click(cx.listener(move |v, _, window, cx| {
                 let f = Field::new(v.panel(side).list.path.clone(), cx.focus_handle());
                 v.set_active(side, window, cx);
@@ -1799,8 +1794,8 @@ impl CommanderView {
         cx: &mut Context<Self>,
     ) -> Option<gpui::AnyElement> {
         let (label, f) = match &self.edit {
-            Some(Edit::MakeDir(s, f)) if *s == side => ("New folder", f),
-            Some(Edit::Rename(s, _, f)) if *s == side => ("Rename to", f),
+            Some(Edit::MakeDir(s, f)) if *s == side => ("新建文件夹", f),
+            Some(Edit::Rename(s, _, f)) if *s == side => ("重命名为", f),
             _ => return None,
         };
         let focused = f.focus.is_focused(window);
@@ -1877,21 +1872,17 @@ impl CommanderView {
                 Conn::Starting | Conn::Waiting => {
                     return message(
                         "server",
-                        "Waiting for the terminal to sign in".into(),
-                        vec![
-                            "The Commander uses the same connection, so you won't be asked again."
-                                .into(),
-                        ],
+                        "等待终端完成登录".into(),
+                        vec!["双栏文件管理器复用当前连接，无需再次登录。".into()],
                     );
                 }
                 Conn::Scp(_) => {
                     return message(
                         "info",
-                        "SCP mode: no browsing".into(),
+                        "SCP 模式不支持浏览目录".into(),
                         vec![
-                            "This device has no SFTP, so the Commander can't list its folders.".into(),
-                            "Upload or download single files by path in the Files panel. The terminal is not affected."
-                                .into(),
+                            "此设备不支持 SFTP，双栏文件管理器无法列出其文件夹。".into(),
+                            "可在文件面板中通过路径逐个上传或下载文件，终端连接不受影响。".into(),
                         ],
                     );
                 }
@@ -1899,14 +1890,13 @@ impl CommanderView {
                     let alive = self.source_alive() && self.fc.read(cx).can_reconnect();
                     let m = message(
                         "disconnected",
-                        "Disconnected".into(),
+                        "已断开".into(),
                         vec![
                             reason.clone(),
                             if alive {
-                                "Transfers that were running failed; nothing half-written was kept."
-                                    .into()
+                                "正在进行的传输已失败，未保留写入不完整的文件。".into()
                             } else {
-                                "Its tab was closed. The Commander never connects anywhere else on its own.".into()
+                                "关联的标签页已关闭，双栏文件管理器不会自行连接其他主机。".into()
                             },
                         ],
                     );
@@ -1921,13 +1911,10 @@ impl CommanderView {
                                     crate::workspace::Workspace::button_kind(
                                         "cmd-reconnect",
                                         "refresh",
-                                        "Reconnect",
+                                        "重新连接",
                                         crate::workspace::ButtonKind::Secondary,
                                     )
-                                    .tooltip(tip(
-                                        "Reuses the terminal's sign-in; it never asks again",
-                                        &[],
-                                    ))
+                                    .tooltip(tip("复用终端的登录状态，无需再次登录", &[]))
                                     .on_click(cx.listener(
                                         |v, _, _, cx| {
                                             v.fc.update(cx, |c, cx| c.connect(cx));
@@ -1949,7 +1936,7 @@ impl CommanderView {
                 if denied {
                     "Permission denied".into()
                 } else {
-                    "Couldn't open this folder".into()
+                    "无法打开此文件夹".into()
                 },
                 vec![display_name(path).into_owned(), msg.clone()],
             );
@@ -1963,12 +1950,12 @@ impl CommanderView {
             let mut lines = Vec::new();
             if p.list.hidden_count > 0 && !p.list.show_hidden {
                 lines.push(format!(
-                    "{} hidden item{}",
+                    "{} 个隐藏项目{}",
                     p.list.hidden_count,
                     if p.list.hidden_count == 1 { "" } else { "s" }
                 ));
             }
-            let m = message("folder", "This folder is empty".into(), lines);
+            let m = message("folder", "此文件夹为空".into(), lines);
             return p
                 .list
                 .empty_with_parent_row(id, side, focused, width, m, cx);
@@ -1983,21 +1970,17 @@ impl CommanderView {
         let left = if !p.list.marked.is_empty() {
             let bytes: u64 = marked.iter().filter(|e| !e.is_dir).map(|e| e.size).sum();
             format!(
-                "{} of {n} marked · {}",
+                "已标记 {} / {n} 项 · {}",
                 p.list.marked.len(),
                 human_size(bytes)
             )
         } else if p.list.hidden_count > 0 && !p.list.show_hidden {
-            format!(
-                "{n} item{} · {} hidden",
-                if n == 1 { "" } else { "s" },
-                p.list.hidden_count
-            )
+            format!("{n} 个项目 · 隐藏 {} 个", p.list.hidden_count)
         } else {
-            format!("{n} item{}", if n == 1 { "" } else { "s" })
+            format!("{n} 个项目")
         };
         let right = if p.loading {
-            "Loading…".to_string()
+            "正在加载…".to_string()
         } else {
             p.note.clone().unwrap_or_default()
         };
@@ -2127,7 +2110,7 @@ impl CommanderView {
                 )
         };
         let label = if armed {
-            format!("Press again: {} on PROD", text.button)
+            format!("请再次点击，确认在生产环境执行：{}", text.button)
         } else {
             text.button.clone()
         };
@@ -2191,7 +2174,7 @@ impl CommanderView {
             .child(
                 card_button(
                     ("cmd-card-btn", 0),
-                    "Cancel".into(),
+                    "取消".into(),
                     false,
                     self.keys.selected == Some(0),
                     false,
@@ -2221,9 +2204,9 @@ impl CommanderView {
                 .text_size(px(size::CAPTION))
                 .text_color(c(color::TEXT_TERTIARY))
                 .child(if prod {
-                    "PROD: nothing is selected, so Enter does nothing. Tab to the button and press it twice. Esc cancels."
+                    "生产环境未选择操作，按 Enter 不执行任何操作。请按 Tab 选择按钮并确认两次，按 Esc 取消。"
                 } else {
-                    "Enter runs the selected button · Tab or arrows choose · Esc cancels."
+                    "Enter 执行所选操作 · Tab 或方向键选择 · Esc 取消"
                 }),
         );
         Some(d.into_any_element())
@@ -2241,17 +2224,17 @@ impl CommanderView {
         let rest = tm.batch_rest(card);
         let mut buttons = div().flex().flex_wrap().gap(px(8.0));
         for (i, (a, label)) in [
-            (CardAction::Skip, "Skip"),
-            (CardAction::Rename, "Keep both"),
-            (CardAction::NewerOnly, "Newer only"),
-            (CardAction::Overwrite, "Overwrite"),
+            (CardAction::Skip, "跳过"),
+            (CardAction::Rename, "保留两者"),
+            (CardAction::NewerOnly, "仅更新的文件"),
+            (CardAction::Overwrite, "覆盖"),
         ]
         .into_iter()
         .enumerate()
         {
             let armed = self.conflict_keys.1.armed == Some(a);
             let label = if armed {
-                format!("Press again: {label} on PROD")
+                format!("请再次点击，确认在生产环境执行：{label}")
             } else {
                 label.to_string()
             };
@@ -2354,12 +2337,11 @@ impl CommanderView {
                                 },
                             ))
                             .child(if prod {
-                                "Apply to the rest (A); on PROD each overwrite is still asked"
-                                    .to_string()
+                                "应用于其余项目（A）；生产环境仍会逐次确认覆盖".to_string()
                             } else if card.folder.is_some() {
-                                "Apply to the rest of this folder and batch (A)".to_string()
+                                "应用于此文件夹及本批次其余项目（A）".to_string()
                             } else {
-                                format!("Apply to the other {rest} in this batch (A)")
+                                format!("应用于本批次其余 {rest} 项（A）")
                             }),
                     )
                 })
@@ -2381,7 +2363,7 @@ impl CommanderView {
                 0.0
             };
             let what = match t.folder {
-                Some((done, seen)) => format!("{done} / {seen}+ files"),
+                Some((done, seen)) => format!("{done} / {seen}+ 个文件"),
                 None if t.total == 0 && t.done == 0 => "queued".into(),
                 None => format!("{} / {}", human_size(t.done), human_size(t.total)),
             };
@@ -2442,7 +2424,7 @@ impl CommanderView {
                                 .rounded(px(size::R_SM))
                                 .cursor_pointer()
                                 .hover(|s| s.bg(c(color::HOVER)))
-                                .tooltip(tip("Cancel transfer", &[]))
+                                .tooltip(tip("取消传输", &[]))
                                 .on_click(cx.listener(move |v, _, _, cx| {
                                     v.fc.update(cx, |c, _| c.cancel(id))
                                 }))
@@ -2463,7 +2445,7 @@ impl CommanderView {
                     format!("{line} · {at}"),
                 ),
                 Outcome::Failed(m) => ("status-error", color::ERROR, m.clone()),
-                Outcome::Skipped(w) => ("info", color::TEXT_TERTIARY, format!("skipped: {w}")),
+                Outcome::Skipped(w) => ("info", color::TEXT_TERTIARY, format!("已跳过：{w}")),
                 Outcome::Cancelled => ("close", color::TEXT_TERTIARY, "cancelled".into()),
             };
             rows = rows.child(
@@ -2577,28 +2559,21 @@ impl CommanderView {
             .border_t_1()
             .border_color(c(color::SEPARATOR))
             .bg(c(color::APP))
-            .child(item(0, "F5", "Copy", aliases::COPY_CAPS, Cmd::Copy, cx))
-            .child(item(1, "F6", "Move", aliases::MOVE_CAPS, Cmd::Move, cx))
+            .child(item(0, "F5", "复制", aliases::COPY_CAPS, Cmd::Copy, cx))
+            .child(item(1, "F6", "移动", aliases::MOVE_CAPS, Cmd::Move, cx))
             .child(item(
                 2,
                 "F7",
-                "New folder",
+                "新建文件夹",
                 aliases::NEW_FOLDER_CAPS,
                 Cmd::MakeDir,
                 cx,
             ))
-            .child(item(
-                3,
-                "F8",
-                "Delete",
-                aliases::DELETE_CAPS,
-                Cmd::Delete,
-                cx,
-            ))
+            .child(item(3, "F8", "删除", aliases::DELETE_CAPS, Cmd::Delete, cx))
             .when(!narrow, |d| {
                 d.child(div().flex_1())
-                    .child(item(4, "⇥", "Switch panel", &[], Cmd::SwitchPanel, cx))
-                    .child(item(5, "␣", "Mark", &["Ins"], Cmd::Mark, cx))
+                    .child(item(4, "⇥", "切换面板", &[], Cmd::SwitchPanel, cx))
+                    .child(item(5, "␣", "标记", &["Ins"], Cmd::Mark, cx))
             })
     }
 
@@ -2613,7 +2588,7 @@ impl CommanderView {
             .bg(c(color::APP));
         for side in [Side::Local, Side::Remote] {
             let name = match side {
-                Side::Local => "This computer".to_string(),
+                Side::Local => "本机".to_string(),
                 Side::Remote => self.label.clone(),
             };
             track = track.child(
@@ -2766,7 +2741,7 @@ mod tests {
     fn local_ep(path: &str) -> Endpoint {
         Endpoint {
             side: Side::Local,
-            identity: "This computer".into(),
+            identity: "本机".into(),
             env: None,
             path: path.into(),
         }
@@ -2843,21 +2818,21 @@ mod tests {
             Some(remote_ep("/srv/app", Some("prod"))),
         );
         let t = op_text(&c);
-        assert_eq!(t.headline, "Copy 2 items (4.0 KB + folders)");
-        assert_eq!(t.from, "From This computer: /Users/me/build");
-        assert_eq!(t.to.as_deref(), Some("To deploy@web01:22: /srv/app"));
+        assert_eq!(t.headline, "复制 2 个项目（4.0 KB 及文件夹）");
+        assert_eq!(t.from, "来源：本机: /Users/me/build");
+        assert_eq!(t.to.as_deref(), Some("目标：deploy@web01:22: /srv/app"));
         let m = card(
             OpKind::Move,
             remote_ep("/var/log", None),
             Some(local_ep("/tmp")),
         );
         let t = op_text(&m);
-        assert!(t.headline.starts_with("Move"));
+        assert!(t.headline.starts_with("移动"));
         assert!(
             t.from.contains("deploy@web01:22")
-                && t.to.as_deref().is_some_and(|x| x.contains("This computer"))
+                && t.to.as_deref().is_some_and(|x| x.contains("本机"))
         );
-        assert!(t.note.contains("only after"), "{}", t.note);
+        assert!(t.note.contains("校验通过后才删除"), "{}", t.note);
         // Hostile names are shown escaped on the card too.
         let evil = OpCard {
             items: vec![entry("x\u{202E}gpj.exe", false, 1)],
@@ -2973,13 +2948,13 @@ mod tests {
         let mut c = card(OpKind::Delete, remote_ep("/srv", None), None);
         c.count = Some((7, None));
         assert!(!c.ready());
-        assert!(op_text(&c).headline.contains("counting"));
+        assert!(op_text(&c).headline.contains("正在统计"));
         c.count = Some((7, Some((12, false))));
         assert!(c.ready());
-        assert!(op_text(&c).headline.contains("12 items in all"));
+        assert!(op_text(&c).headline.contains("共 12 个项目"));
         c.count = Some((7, Some((10_000, true))));
         assert!(!c.ready(), "too big: nothing can be pressed");
         let local = card(OpKind::Delete, local_ep("/tmp/x"), None);
-        assert!(op_text(&local).note.contains("permanent"));
+        assert!(op_text(&local).note.contains("永久"));
     }
 }

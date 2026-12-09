@@ -35,68 +35,68 @@ const BUTTONS: [Btn; 10] = [
     Btn {
         cmd: "a-new",
         id: "cb-new",
-        label: "New session",
+        label: "新建会话",
         group: 0,
     },
     Btn {
         cmd: "a-connect",
         id: "cb-connect",
-        label: "Connect",
+        label: "连接",
         group: 0,
     },
     Btn {
         cmd: "a-local",
         id: "cb-local",
-        label: "Local",
+        label: "本地",
         group: 0,
     },
     Btn {
         cmd: "a-split-r",
         id: "cb-split",
-        label: "Split",
+        label: "分屏",
         group: 1,
     },
     Btn {
         cmd: "a-multi",
         id: "cb-multi",
-        label: "Multi-input",
+        label: "同步输入",
         group: 1,
     },
     Btn {
         cmd: "a-files",
         id: "cb-files",
-        label: "Files",
+        label: "文件",
         group: 2,
     },
     Btn {
         cmd: "a-find",
         id: "cb-find",
-        label: "Find",
+        label: "查找",
         group: 2,
     },
     Btn {
         cmd: "a-tunnels",
         id: "cb-tunnels",
-        label: "Tunnels",
+        label: "隧道",
         group: 3,
     },
     Btn {
         cmd: "a-nettools",
         id: "cb-network",
-        label: "Network",
+        label: "网络",
         group: 3,
     },
     Btn {
         cmd: "a-creds",
         id: "cb-creds",
-        label: "Credentials",
+        label: "凭据",
         group: 3,
     },
 ];
 const GROUPS: usize = 4;
 
 /// APP_REVIEW_R1 #7: the field names its scope; the tooltip adds "or type user@host to connect".
-const SEARCH_LABEL: &str = "Search tabs, hosts or commands";
+const SEARCH_LABEL: &str = "搜索标签页、主机或命令";
 /// Fixed sizes (logical px) used both to render and to decide what fits.
 const PAD: f32 = 8.0; // row padding at each end
 const ICON_BTN: f32 = 30.0; // icon-only button (16 px icon + padding)
@@ -210,7 +210,7 @@ pub(crate) fn fit(i: &FitInput) -> Fit {
 }
 
 /// Why the Files button is greyed (and the menus' / palette's reason for the same command).
-pub(crate) const FILES_NEEDS_SSH: &str = "Select an SSH pane to open its files";
+pub(crate) const FILES_NEEDS_SSH: &str = "请选择 SSH 窗格以打开对应文件";
 
 /// The Files button's state (APP_REVIEW_R1 #11): enabled and naming the bound target when the focused pane is an
 /// SSH pane; greyed with the reason otherwise. An open panel can always be closed, so the button stays enabled
@@ -225,14 +225,11 @@ pub(crate) fn files_button(
         (Some((label, prod)), _) => (
             true,
             format!(
-                "Files for {label}{}  {keys}",
+                "{label} 的文件{}  {keys}",
                 if prod { " (PROD)" } else { "" }
             ),
         ),
-        (None, true) => (
-            true,
-            format!("Hide the Files panel. {FILES_NEEDS_SSH}  {keys}"),
-        ),
+        (None, true) => (true, format!("隐藏文件面板。{FILES_NEEDS_SSH}  {keys}")),
         (None, false) => (false, FILES_NEEDS_SSH.to_string()),
     }
 }
@@ -296,7 +293,7 @@ impl Workspace {
                 // Round up and add a pixel: never cut the last glyph.
                 f32::from(line.width).ceil() + 1.0
             };
-            let multi_widest = "Multi-input · 99";
+            let multi_widest = "多窗格输入 · 99";
             Metrics {
                 labels: std::array::from_fn(|i| {
                     if BUTTONS[i].cmd == "a-multi" {
@@ -394,7 +391,7 @@ impl Workspace {
         if !mac {
             if f.menus_folded {
                 row = row.child(
-                    Self::bar_icon_button("mb-fold", "menu", "Menus", cx).on_click(cx.listener(
+                    Self::bar_icon_button("mb-fold", "menu", "菜单", cx).on_click(cx.listener(
                         |ws, ev: &gpui::ClickEvent, _, cx| {
                             ws.open_menu(MenuTarget::Menus, menu_anchor(ev), cx)
                         },
@@ -454,7 +451,7 @@ impl Workspace {
             let multi_on = b.cmd == "a-multi" && broadcast;
             let active = dock_open;
             let label: SharedString = if multi_on {
-                format!("Multi-input · {receiving}").into()
+                format!("多窗格输入 · {receiving}").into()
             } else {
                 b.label.into()
             };
@@ -463,16 +460,16 @@ impl Workspace {
                 ("a-files", _) => files.map(|(_, tip)| tip).unwrap_or_default(),
                 (_, Some(why)) => format!("{}: {}", b.label, why.to_lowercase()),
                 ("a-connect", _) => format!(
-                    "Connect: user@host, an ssh command, or a saved name  {}",
+                    "连接：输入 user@host、ssh 命令或已存会话名称  {}",
                     crate::platform::key("⌘K", "Ctrl+Shift+K")
                 ),
                 ("a-split-r", _) => match &focused_label {
                     Some(l) => format!(
-                        "Split right: a new connection to {l}{}  {}",
+                        "向右分屏：新建到 {l} 的连接{}  {}",
                         if focused_prod { " (PROD)" } else { "" },
                         cmd.shortcut
                     ),
-                    None => "Split right: open a terminal first".to_string(),
+                    None => "向右分屏：请先打开终端".to_string(),
                 },
                 ("a-multi", _) if multi_on => format!(
                     "Multi-input is on: typing goes to {receiving} of {panes} panes in this tab. PROD panes are \
@@ -480,7 +477,7 @@ impl Workspace {
                     cmd.shortcut
                 ),
                 ("a-multi", _) => format!(
-                    "Multi-input: type in every pane of this tab (PROD panes left out)  {}",
+                    "多窗格输入：同步输入到当前标签页的所有窗格（跳过 PROD 窗格）  {}",
                     cmd.shortcut
                 ),
                 _ => format!("{}  {}", cmd.label, cmd.shortcut),
@@ -544,7 +541,7 @@ impl Workspace {
         if f.visible < BUTTONS.len() {
             let hidden = f.visible;
             row = row.child(
-                Self::bar_icon_button("cb-more", "chevron-right", "More commands", cx).on_click(
+                Self::bar_icon_button("cb-more", "chevron-right", "更多命令", cx).on_click(
                     cx.listener(move |ws, ev: &gpui::ClickEvent, _, cx| {
                         ws.open_menu(MenuTarget::Overflow(hidden), menu_anchor(ev), cx)
                     }),
@@ -601,9 +598,7 @@ impl Workspace {
                 .text_color(c(color::TEXT_TERTIARY))
                 .hover(|s| s.bg(c(color::HOVER)))
                 .tooltip(crate::files_panel::tip(
-                    format!(
-                        "Search tabs, hosts and commands, or type user@host to connect  {palette}"
-                    ),
+                    format!("搜索标签页、主机和命令，或输入 user@host 连接  {palette}"),
                     &[],
                 ))
                 .when(f.search_text, |d| d.w(px(search_field_w(search_w))))
@@ -627,7 +622,7 @@ impl Workspace {
             Self::bar_icon_button(
                 "cb-theme",
                 "theme",
-                "Theme: follow system, dark, light, high contrast",
+                "主题：跟随系统、深色、浅色、高对比度",
                 cx,
             )
             .on_click(cx.listener(|ws, ev: &gpui::ClickEvent, _, cx| {
@@ -644,9 +639,9 @@ impl Workspace {
                 "cb-pin",
                 "pin",
                 if pinned {
-                    "Unpin the command bar (☰ in the tab bar brings it back)"
+                    "取消固定命令栏（点击标签栏中的 ☰ 可恢复）"
                 } else {
-                    "Pin the command bar"
+                    "固定命令栏"
                 },
                 cx,
             )
@@ -705,7 +700,7 @@ impl Workspace {
             .pr_1()
             .when(unpinned, |d| {
                 d.child(
-                    Self::bar_icon_button("tb-show-bar", "menu", "Menus and commands", cx)
+                    Self::bar_icon_button("tb-show-bar", "menu", "菜单与命令", cx)
                         .when(self.bar_peek, |d| d.bg(c(color::SELECTED)))
                         .on_click(cx.listener(|_, _, window, cx| {
                             window.dispatch_action(Box::new(ShowCommandBar), cx)
@@ -747,7 +742,7 @@ impl Workspace {
             .ml_1()
             .when(wc.minimize, |d| {
                 d.child(
-                    btn("wc-min", "minus", "Minimize", false)
+                    btn("wc-min", "minus", "最小化", false)
                         .on_click(|_, window, _| window.minimize_window()),
                 )
             })
@@ -756,7 +751,7 @@ impl Workspace {
                     btn(
                         "wc-max",
                         "maximize",
-                        if maximized { "Restore" } else { "Maximize" },
+                        if maximized { "还原" } else { "最大化" },
                         false,
                     )
                     .on_click(|_, window, _| window.zoom_window()),
@@ -764,7 +759,7 @@ impl Workspace {
             })
             .child(
                 // Same live-session guard as Quit: a drawn close button is still the window's close button.
-                btn("wc-close", "close", "Close", true).on_click(cx.listener(
+                btn("wc-close", "close", "关闭", true).on_click(cx.listener(
                     |ws, _, window, cx| {
                         if ws.request_quit(window, cx) {
                             cx.quit();
@@ -994,7 +989,7 @@ mod tests {
 
     #[test]
     fn search_field_names_its_scope_and_fits_text_and_shortcut() {
-        assert_eq!(SEARCH_LABEL, "Search tabs, hosts or commands");
+        assert_eq!(SEARCH_LABEL, "搜索标签页、主机或命令");
         assert_eq!(search_field_w(10.0), SEARCH_W);
         // A long label widens the field: padding, icon, text and keycaps all inside it.
         let w = search_field_w(200.0);
@@ -1005,21 +1000,21 @@ mod tests {
     fn files_button_names_the_focused_ssh_target() {
         let (on, tip) = files_button(Some(("admin@192.0.2.1", false)), false, "⌘⇧L");
         assert!(on);
-        assert_eq!(tip, "Files for admin@192.0.2.1  ⌘⇧L");
+        assert_eq!(tip, "admin@192.0.2.1 的文件  ⌘⇧L");
         let (on, tip) = files_button(Some(("admin@fw via bastion", true)), true, "⌘⇧L");
         assert!(on);
-        assert_eq!(tip, "Files for admin@fw via bastion (PROD)  ⌘⇧L");
+        assert_eq!(tip, "admin@fw via bastion 的文件 (PROD)  ⌘⇧L");
     }
 
     #[test]
     fn files_button_is_greyed_without_an_ssh_pane_unless_the_panel_is_open() {
         let (on, tip) = files_button(None, false, "⌘⇧L");
         assert!(!on);
-        assert_eq!(tip, "Select an SSH pane to open its files");
+        assert_eq!(tip, "请选择 SSH 窗格以打开对应文件");
         // An open panel can always be closed.
         let (on, tip) = files_button(None, true, "⌘⇧L");
         assert!(on);
-        assert!(tip.starts_with("Hide the Files panel. Select an SSH pane"));
+        assert!(tip.starts_with("隐藏文件面板。请选择 SSH 窗格"));
     }
 
     #[test]

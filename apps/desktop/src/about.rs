@@ -4,15 +4,15 @@
 use crate::theme::{c, color, size};
 use gpui::{ClipboardItem, Context, FontWeight, Role, Window, div, img, prelude::*, px};
 
-pub const NAME: &str = "MyXterm";
+pub const NAME: &str = "MyXterm 中文版";
 pub const DEVELOPER: &str = "Pavel Stegnii";
 pub const EMAIL: &str = "p.s.adramelech@gmail.com";
 pub const WEBSITE: &str = "https://myxterm.org";
 pub const REPOSITORY: &str = "https://github.com/adramelech/MyXterm";
 pub const LICENSE: &str = "Apache-2.0";
-pub const STATEMENT: &str = "Free and open source forever. No accounts. No telemetry.";
+pub const STATEMENT: &str = "永久免费开源。无需账号，不收集遥测数据。";
 /// Desktop id: the Linux desktop file name, the Wayland app_id / X11 WM_CLASS and the macOS bundle id.
-pub const APP_ID: &str = "org.myxterm.MyXterm";
+pub const APP_ID: &str = "org.myxterm.MyXterm.zhCN";
 
 /// The release workflow sets `MYXTERM_VERSION` from the tag (`v0.4.0` gives `0.4.0`, a branch build
 /// `0.0.0-dev+<commit>`) so the binary reports the same version as its package; other builds use the crate version.
@@ -25,16 +25,17 @@ pub fn commit() -> &'static str {
 }
 
 /// What portable mode means for saved passwords (APP-101): shown in Settings › Security and on the Credentials page.
-pub const PORTABLE_PASSWORDS: &str = "Saved passwords stay on this computer: they are kept in its system keychain, never in the portable folder. The encrypted vault file (coming) will make them portable.";
+pub const PORTABLE_PASSWORDS: &str =
+    "已存密码仅保存在本机的系统钥匙串中，不会写入便携目录。未来的加密保险库文件将支持携带密码。";
 
 /// "Installed" / "Microsoft Store" / "Portable" for About and version info.
 pub fn install_kind() -> &'static str {
     let l = myxterm_paths::layout();
     match (l.is_portable(), l.read_only().is_some()) {
         (false, _) if l.is_store_build() => "Microsoft Store",
-        (false, _) => "Installed",
-        (true, false) => "Portable",
-        (true, true) => "Portable (read-only)",
+        (false, _) => "已安装",
+        (true, false) => "便携模式",
+        (true, true) => "便携模式（只读）",
     }
 }
 
@@ -43,7 +44,7 @@ pub fn updates_line() -> &'static str {
     if myxterm_paths::is_store_build() {
         myxterm_update::target::STORE_UPDATES
     } else {
-        "Arrive with the first public release: opt-in, signed, no tracking"
+        "本地中文定制版；自动更新已停用，升级时需重新适配汉化。"
     }
 }
 
@@ -51,7 +52,7 @@ pub fn updates_line() -> &'static str {
 pub fn data_location() -> String {
     let l = myxterm_paths::layout();
     l.portable_root().or(l.config_dir()).map_or_else(
-        || "unavailable (no home folder)".into(),
+        || "不可用（没有用户主目录）".into(),
         |p| p.display().to_string(),
     )
 }
@@ -206,7 +207,7 @@ impl Render for AboutView {
                                     .child(
                                         div()
                                             .text_color(c(color::TEXT_SECONDARY))
-                                            .child("Remote infrastructure workstation for macOS, Windows and Linux"),
+                                            .child("适用于 macOS、Windows 和 Linux 的远程基础设施工作台"),
                                     ),
                             ),
                     )
@@ -236,14 +237,14 @@ impl Render for AboutView {
                             .flex()
                             .flex_col()
                             .child(row(
-                                "Version",
+                                "版本",
                                 div()
                                     .font_family(crate::theme::MONO_FONT)
                                     .child(format!("{} ({})", version(), commit())),
                                 false,
                             ))
                             .child(row(
-                                "Data",
+                                "数据",
                                 div()
                                     .flex()
                                     .flex_col()
@@ -292,17 +293,17 @@ impl Render for AboutView {
                                 false,
                             ))
                             .child(row(
-                                "Updates",
+                                "更新",
                                 div()
                                     .text_color(c(color::TEXT_SECONDARY))
                                     .child(updates_line()),
                                 false,
                             ))
-                            .child(row("Developed by", div().font_weight(FontWeight::MEDIUM).child(DEVELOPER), false))
-                            .child(row("Contact", link("about-mail", EMAIL, "mailto:p.s.adramelech@gmail.com"), false))
-                            .child(row("Website", link("about-web", WEBSITE, WEBSITE), false))
-                            .child(row("Source code", link("about-repo", REPOSITORY, REPOSITORY), false))
-                            .child(row("License", div().child(LICENSE), true)),
+                            .child(row("开发者", div().font_weight(FontWeight::MEDIUM).child(DEVELOPER), false))
+                            .child(row("联系方式", link("about-mail", EMAIL, "mailto:p.s.adramelech@gmail.com"), false))
+                            .child(row("官方网站", link("about-web", WEBSITE, WEBSITE), false))
+                            .child(row("源代码", link("about-repo", REPOSITORY, REPOSITORY), false))
+                            .child(row("许可证", div().child(LICENSE), true)),
                     )
                     // Actions.
                     .child(
@@ -314,7 +315,7 @@ impl Render for AboutView {
                                 Workspace::button_kind(
                                     "copy-version",
                                     if self.copied { "check" } else { "copy" },
-                                    if self.copied { "Copied" } else { "Copy version info" },
+                                    if self.copied { "已复制" } else { "复制版本信息" },
                                     ButtonKind::Secondary,
                                 )
                                 .on_click(cx.listener(|this, _, _, cx| {
@@ -355,7 +356,7 @@ mod tests {
     #[test]
     fn version_info_names_the_mode_but_not_the_data_path() {
         let v = super::version_info();
-        assert!(v.contains("Installed") || v.contains("Portable"), "{v}");
+        assert!(v.contains("已安装") || v.contains("便携模式"), "{v}");
         assert!(!v.contains(&super::data_location()), "{v}");
         assert!(super::portable_tooltip().contains(super::PORTABLE_PASSWORDS));
     }

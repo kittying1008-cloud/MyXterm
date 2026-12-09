@@ -241,7 +241,7 @@ impl TunnelsView {
                 .map_err(|_| format!("{what}: `{s}` is not a port number"))
         };
         let built = (|| -> Result<Tunnel, String> {
-            let bind_port = port(text(&f.port), "listen port")?.ok_or("listen port is required")?;
+            let bind_port = port(text(&f.port), "监听端口")?.ok_or("请输入监听端口")?;
             let via = match (&f.session, f.other) {
                 (Some(id), _) => Via::Session(id.clone()),
                 (None, true) => Via::Ssh(SshVia {
@@ -255,7 +255,7 @@ impl TunnelsView {
                     ..SshVia::default()
                 }),
                 (None, false) => {
-                    return Err("Choose the SSH server that carries the tunnel.".into());
+                    return Err("请选择承载隧道的 SSH 服务器。".into());
                 }
             };
             let mut t = Tunnel::new(&text(&f.name), f.kind, bind_port, via);
@@ -270,7 +270,7 @@ impl TunnelsView {
             if f.kind != Kind::Dynamic {
                 let h = text(&f.target_host);
                 t.target_host = (!h.is_empty()).then_some(h);
-                t.target_port = port(text(&f.target_port), "target port")?;
+                t.target_port = port(text(&f.target_port), "目标端口")?;
             }
             t.autostart = f.autostart;
             t.validate().map_err(|e| e.to_string())?;
@@ -381,7 +381,7 @@ impl TunnelsView {
                         .child(e.label()),
                 )
                 .child(
-                    Self::chip("via-change", false, "Change").on_click(cx.listener(
+                    Self::chip("via-change", false, "更改").on_click(cx.listener(
                         |this, _, window, cx| {
                             if let Some(f) = this.form.as_mut() {
                                 f.session = None;
@@ -395,15 +395,15 @@ impl TunnelsView {
         }
         if f.other {
             return div().flex().items_center().gap_2().child(
-                Self::chip("via-saved", false, "Use a saved session instead").on_click(
-                    cx.listener(|this, _, window, cx| {
+                Self::chip("via-saved", false, "改用已存会话").on_click(cx.listener(
+                    |this, _, window, cx| {
                         if let Some(f) = this.form.as_mut() {
                             f.other = false;
                             window.focus(&f.carrier_query.focus_handle(cx), cx);
                         }
                         cx.notify();
-                    }),
-                ),
+                    },
+                )),
             );
         }
         let q = f.carrier_query.read(cx).text();
@@ -455,8 +455,8 @@ impl TunnelsView {
         let typed = q.trim().to_string();
         if typed.contains('@') {
             list = list.child(
-                Self::chip("via-typed", false, format!("Use {typed} directly")).on_click(
-                    cx.listener(move |this, _, _, cx| {
+                Self::chip("via-typed", false, format!("直接使用 {typed}")).on_click(cx.listener(
+                    move |this, _, _, cx| {
                         if let Some(f) = this.form.as_mut() {
                             f.other = true;
                             f.session = None;
@@ -464,17 +464,15 @@ impl TunnelsView {
                             f.destination.update(cx, |d, cx| d.set_text(&t, cx));
                         }
                         cx.notify();
-                    }),
-                ),
+                    },
+                )),
             );
         } else if ranked.is_empty() {
             list = list.child(
                 div()
                     .text_size(px(size::UI_SECONDARY))
                     .text_color(c(color::TEXT_TERTIARY))
-                    .child(
-                        "No saved SSH session matches. Type user@host to use a server directly.",
-                    ),
+                    .child("没有匹配的已存 SSH 会话，可输入 user@host 直接指定服务器。"),
             );
         }
         div()
@@ -503,9 +501,9 @@ impl TunnelsView {
         let mut kinds = div().flex().gap_2();
         for (k, label) in [
             // Short labels: the long ones ran past the form at 1280 px (lab test). The hint under the row explains.
-            (Kind::Local, "Local → remote"),
-            (Kind::Remote, "Remote → local"),
-            (Kind::Dynamic, "SOCKS proxy"),
+            (Kind::Local, "本地 → 远程"),
+            (Kind::Remote, "远程 → 本地"),
+            (Kind::Dynamic, "SOCKS 代理"),
         ] {
             kinds = kinds.child(Self::chip(label, f.kind == k, label).on_click(cx.listener(
                 move |this, _, _, cx| {
@@ -534,20 +532,20 @@ impl TunnelsView {
                     .font_weight(FontWeight::SEMIBOLD)
                     .text_color(c(color::TEXT))
                     .child(if f.editing.is_some() {
-                        "Edit tunnel"
+                        "编辑隧道"
                     } else {
-                        "New tunnel"
+                        "新建隧道"
                     }),
             )
-            .child(row("Name", f.name.clone().into_any_element()))
-            .child(row("Type", kinds.into_any_element()))
+            .child(row("名称", f.name.clone().into_any_element()))
+            .child(row("类型", kinds.into_any_element()))
             .child(row(
-                "Listen port",
+                "监听端口",
                 div().w(px(110.0)).child(f.port.clone()).into_any_element(),
             ));
         if f.kind != Kind::Dynamic {
             d = d.child(row(
-                "Target",
+                "目标",
                 div()
                     .flex()
                     .gap_2()
@@ -556,9 +554,9 @@ impl TunnelsView {
                     .into_any_element(),
             ));
         }
-        d = d.child(row("Through SSH", carriers.into_any_element()));
+        d = d.child(row("通过 SSH", carriers.into_any_element()));
         if f.other {
-            d = d.child(row("SSH server", f.destination.clone().into_any_element()));
+            d = d.child(row("SSH 服务器", f.destination.clone().into_any_element()));
         }
         d.child(row(
             "",
@@ -592,7 +590,7 @@ impl TunnelsView {
                                 .child(icon("check", 12.0, color::ON_FILL))
                         }),
                 )
-                .child("Start when MyXterm opens (never for PROD sessions)")
+                .child("MyXterm 启动时开启（不适用于 PROD 会话）")
                 .into_any_element(),
         ))
         .when_some(f.error.clone(), |d, e| {
@@ -617,7 +615,7 @@ impl TunnelsView {
                         .child(" cancel   · listens on 127.0.0.1 only · key / agent sign-in"),
                 )
                 .child(
-                    Workspace::button("t-cancel", "close", "Cancel", false).on_click(cx.listener(
+                    Workspace::button("t-cancel", "close", "取消", false).on_click(cx.listener(
                         |this, _, window, cx| {
                             this.form = None;
                             window.focus(&this.focus, cx);
@@ -626,7 +624,7 @@ impl TunnelsView {
                     )),
                 )
                 .child(
-                    Workspace::button("t-save", "check", "Save tunnel", true)
+                    Workspace::button("t-save", "check", "保存隧道", true)
                         .on_click(cx.listener(|this, _, window, cx| this.save(window, cx))),
                 ),
         )
@@ -661,9 +659,9 @@ impl Render for TunnelsView {
                 // DES-007 §5.12: the empty state carries the action itself (the header button hides meanwhile).
                 body = body.child(Workspace::empty_state(
                     "link",
-                    "No tunnels yet",
-                    "Forward a remote port to this computer (e.g. a database or a web console behind a bastion), or run a SOCKS proxy.",
-                    Workspace::button("t-new-empty", "plus", "New tunnel", true)
+                    "尚无隧道",
+                    "将远程端口转发到本机（例如跳板机后的数据库或 Web 控制台），或运行 SOCKS 代理。",
+                    Workspace::button("t-new-empty", "plus", "新建隧道", true)
                                     .on_click(cx.listener(|this, _, window, cx| this.open_form(None, window, cx))),
                 ))
             }
@@ -746,7 +744,7 @@ impl Render for TunnelsView {
                                     )
                                     .when_some(url, |d, url| {
                                         d.child(
-                                            Workspace::button("t-open", "globe", "Open", false)
+                                            Workspace::button("t-open", "globe", "打开", false)
                                                 .id(("open", i))
                                                 .h(px(28.0))
                                                 .on_click(cx.listener(move |_, _, _, cx| {
@@ -758,7 +756,7 @@ impl Render for TunnelsView {
                                         Workspace::button(
                                             "t-run",
                                             if active { "close" } else { "plug" },
-                                            if active { "Stop" } else { "Start" },
+                                            if active { "停止" } else { "启动" },
                                             !active,
                                         )
                                         .id(("run", i))
@@ -770,7 +768,7 @@ impl Render for TunnelsView {
                                         ),
                                     )
                                     .child(
-                                        Workspace::button("t-edit", "gear", "Edit", false)
+                                        Workspace::button("t-edit", "gear", "编辑", false)
                                             .id(("edit", i))
                                             .h(px(28.0))
                                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -781,11 +779,7 @@ impl Render for TunnelsView {
                                         Workspace::button(
                                             "t-del",
                                             "close",
-                                            if confirming {
-                                                "Click to delete"
-                                            } else {
-                                                "Delete"
-                                            },
+                                            if confirming { "点击删除" } else { "删除" },
                                             false,
                                         )
                                         .id(("del", i))
@@ -865,13 +859,13 @@ impl Render for TunnelsView {
                                             .text_size(px(20.0))
                                             .font_weight(FontWeight::SEMIBOLD)
                                             .text_color(c(color::TEXT))
-                                            .child("Tunnels"),
+                                            .child("隧道"),
                                     )
                                     .child(
                                         div()
                                             .text_size(px(size::UI_SECONDARY))
                                             .text_color(c(color::TEXT_TERTIARY))
-                                            .child("SSH port forwarding. Tunnels keep running when this tab is closed; they stop when MyXterm quits."),
+                                            .child("SSH 端口转发。关闭此标签页后隧道继续运行，退出 MyXterm 时停止。"),
                                     ),
                             )
                             .when(
@@ -879,7 +873,7 @@ impl Render for TunnelsView {
                                     && self.store.as_ref().is_ok_and(|st| !st.tunnels().is_empty()),
                                 |d| {
                                 d.child(
-                                    Workspace::button("t-new", "plus", "New tunnel", true)
+                                    Workspace::button("t-new", "plus", "新建隧道", true)
                                         .on_click(cx.listener(|this, _, window, cx| this.open_form(None, window, cx))),
                                 )
                             }),

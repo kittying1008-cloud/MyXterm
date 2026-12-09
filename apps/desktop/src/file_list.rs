@@ -715,7 +715,7 @@ impl FileList {
                                 .when(selected, |d| d.font_weight(FontWeight::SEMIBOLD))
                                 .child(".."),
                         )
-                        .tooltip(crate::files_panel::tip("Up one folder", BACKSPACE_CAPS));
+                        .tooltip(crate::files_panel::tip("上一级目录", BACKSPACE_CAPS));
                     return Some(div().px(px(INSET_X)).child(row).into_any_element());
                 }
                 let e = self.entry_at(vi)?;

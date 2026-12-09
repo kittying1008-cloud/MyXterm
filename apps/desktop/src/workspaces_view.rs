@@ -473,7 +473,7 @@ impl Workspace {
     pub(super) fn cold_title(&self, t: &ColdTab) -> String {
         match t.saved.panes.first() {
             Some(p) => self.saved_pane_title(p),
-            None => "Empty tab".into(),
+            None => "空标签页".into(),
         }
     }
 
@@ -487,14 +487,14 @@ impl Workspace {
                 }
                 None => shell_name(),
             },
-            PaneKind::Ssh => p.address.clone().unwrap_or_else(|| "Unsaved host".into()),
+            PaneKind::Ssh => p.address.clone().unwrap_or_else(|| "未保存的主机".into()),
             PaneKind::Session => p
                 .session
                 .as_deref()
                 .and_then(|id| self.entry_by_id(id))
                 .map(|e| e.name.clone())
                 .or_else(|| p.name.clone().filter(|n| !n.is_empty()))
-                .unwrap_or_else(|| "Missing session".into()),
+                .unwrap_or_else(|| "会话不存在".into()),
         }
     }
 
@@ -523,7 +523,7 @@ impl Workspace {
     }
 
     pub(super) fn cold_tooltip(&self, t: &ColdTab) -> String {
-        let mut lines = vec!["Not connected \u{b7} Connect in the tab".to_string()];
+        let mut lines = vec!["未连接 · 请在标签页中连接".to_string()];
         for p in &t.saved.panes {
             let env = if self.pane_prod(p) {
                 " \u{b7} PROD"
@@ -1470,7 +1470,7 @@ impl Workspace {
             return;
         }
         let input = cx.new(|cx| {
-            TextInput::new("Name", &default, cx)
+            TextInput::new("名称", &default, cx)
                 .bare()
                 .first_line_paste()
                 .max_len(wsf::MAX_NAME * 4)
@@ -1611,10 +1611,10 @@ impl Workspace {
     ) -> Option<impl IntoElement + use<>> {
         let s = self.wsp.sheet.as_ref()?;
         let title = match &s.mode {
-            NameMode::SaveWorkspace => "Save workspace",
-            NameMode::SaveTemplate => "Save tabs as template",
-            NameMode::Rename { template: true, .. } => "Rename template",
-            NameMode::Rename { .. } => "Rename workspace",
+            NameMode::SaveWorkspace => "保存工作区",
+            NameMode::SaveTemplate => "将标签页保存为模板",
+            NameMode::Rename { template: true, .. } => "重命名模板",
+            NameMode::Rename { .. } => "重命名工作区",
         };
         let note = match &s.mode {
             NameMode::SaveWorkspace => {
@@ -1701,7 +1701,7 @@ impl Workspace {
                     .justify_end()
                     .gap_2()
                     .child(
-                        Self::button_kind("ws-cancel", "", "Cancel", ButtonKind::Secondary)
+                        Self::button_kind("ws-cancel", "", "取消", ButtonKind::Secondary)
                             .when(!on_replace, |d| d.shadow(theme::focus_ring()))
                             .on_click(
                                 cx.listener(|ws, _, window, cx| ws.close_name_sheet(window, cx)),
@@ -1725,7 +1725,7 @@ impl Workspace {
                 .justify_end()
                 .gap_2()
                 .child(
-                    Self::button_kind("ws-cancel", "", "Cancel", ButtonKind::Secondary)
+                    Self::button_kind("ws-cancel", "", "取消", ButtonKind::Secondary)
                         .on_click(cx.listener(|ws, _, window, cx| ws.close_name_sheet(window, cx))),
                 )
                 .child(
@@ -1733,9 +1733,9 @@ impl Workspace {
                         "ws-save",
                         "",
                         if matches!(s.mode, NameMode::Rename { .. }) {
-                            "Rename"
+                            "重命名"
                         } else {
-                            "Save"
+                            "保存"
                         },
                         ButtonKind::Primary,
                     )
@@ -1836,7 +1836,7 @@ impl Workspace {
         if paused.is_some() {
             bar = bar
                 .child(
-                    Self::button_kind("cold-resume", "", "Resume", ButtonKind::Secondary)
+                    Self::button_kind("cold-resume", "", "继续", ButtonKind::Secondary)
                         .h(px(22.0))
                         .on_click(cx.listener(|ws, _, window, cx| {
                             ws.wsp.queue.resume();
@@ -1845,7 +1845,7 @@ impl Workspace {
                         })),
                 )
                 .child(
-                    Self::button_kind("cold-cancel", "", "Cancel the rest", ButtonKind::Ghost)
+                    Self::button_kind("cold-cancel", "", "取消其余连接", ButtonKind::Ghost)
                         .h(px(22.0))
                         .on_click(cx.listener(|ws, _, _, cx| {
                             ws.wsp.queue.cancel();
@@ -1854,7 +1854,7 @@ impl Workspace {
                 );
         } else if waiting > 0 {
             bar = bar.child(
-                Self::button_kind("cold-cancel", "", "Cancel the rest", ButtonKind::Ghost)
+                Self::button_kind("cold-cancel", "", "取消其余连接", ButtonKind::Ghost)
                     .h(px(22.0))
                     .on_click(cx.listener(|ws, _, _, cx| {
                         ws.wsp.queue.cancel();
@@ -1884,7 +1884,7 @@ impl Workspace {
                     .rounded(px(size::R_SM))
                     .cursor_pointer()
                     .hover(|s| s.bg(c(color::HOVER)))
-                    .tooltip(crate::files_panel::tip("Dismiss", &[]))
+                    .tooltip(crate::files_panel::tip("关闭提示", &[]))
                     .on_click(cx.listener(|ws, _, window, cx| {
                         ws.wsp.bar = false;
                         ws.refocus_active(window, cx);
@@ -1938,11 +1938,11 @@ impl Workspace {
                 (PaneKind::Session, Some(e)) => (e.name.clone(), e.label()),
                 (PaneKind::Session, None) => (self.saved_pane_title(p), "missing".to_string()),
                 (PaneKind::Local, _) => (
-                    "Local terminal".to_string(),
+                    "本地终端".to_string(),
                     p.cwd.clone().unwrap_or_else(shell_name),
                 ),
                 (PaneKind::Ssh, _) => (
-                    p.address.clone().unwrap_or_else(|| "Unsaved host".into()),
+                    p.address.clone().unwrap_or_else(|| "未保存的主机".into()),
                     "unsaved host: never connects in bulk".into(),
                 ),
             };
@@ -2015,7 +2015,7 @@ impl Workspace {
                                 Self::button_kind(
                                     ("cold-remove", j),
                                     "",
-                                    "Remove from tab",
+                                    "从标签页中移除",
                                     ButtonKind::Ghost,
                                 )
                                 .h(px(22.0))
@@ -2042,7 +2042,7 @@ impl Workspace {
                                 Self::button_kind(
                                     ("cold-remove", j),
                                     "",
-                                    "Remove from tab",
+                                    "从标签页中移除",
                                     ButtonKind::Ghost,
                                 )
                                 .h(px(22.0))
@@ -2068,7 +2068,7 @@ impl Workspace {
             }
             None => "Not connected. \u{21a9} connects.".into(),
         };
-        let connect = Self::button_kind("cold-connect", "plug", "Connect", ButtonKind::Primary)
+        let connect = Self::button_kind("cold-connect", "plug", "连接", ButtonKind::Primary)
             .track_focus(&t.connect_focus)
             .when(connect_on, |d| d.shadow(theme::focus_ring()))
             .when(missing, |d| d.opacity(0.5))
@@ -2232,10 +2232,10 @@ impl Workspace {
                         x.tabs.len(),
                         if x.tabs.len() == 1 { "tab" } else { "tabs" }
                     ),
-                    "This can't be undone.".into(),
+                    "此操作无法撤销。".into(),
                 ],
                 prod: 0,
-                button: "Delete".into(),
+                button: "删除".into(),
                 action: sidebar_tree::ConfirmAction::DeleteWorkspace(x.id.clone()),
                 on_confirm: false,
             },
@@ -2258,7 +2258,7 @@ impl Workspace {
                 if self.wsp.current.as_deref() == Some(id) {
                     self.wsp.current = None;
                 }
-                self.info = Some("Deleted.".into());
+                self.info = Some("已删除。".into());
             }
             Ok(false) => {}
             Err(e) => self.banner = Some(format!("Couldn't delete: {e}")),
@@ -2274,8 +2274,8 @@ impl Workspace {
             .saved_workspaces()
             .and_then(|w| w.duplicate(id).map_err(|e| e.to_string()))
         {
-            Ok(_) => self.info = Some("Duplicated.".into()),
-            Err(e) => self.banner = Some(format!("Couldn't duplicate: {e}")),
+            Ok(_) => self.info = Some("已复制。".into()),
+            Err(e) => self.banner = Some(format!("无法复制：{e}")),
         }
         cx.notify();
     }
@@ -2340,7 +2340,7 @@ impl Workspace {
                         .text_size(px(size::UI_SECONDARY))
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(c(color::TEXT_TERTIARY))
-                        .child(if *template { "Templates" } else { "Workspaces" }),
+                        .child(if *template { "模板" } else { "工作区" }),
                 );
             }
             let prod = self.workspace_prod(x);
@@ -2368,7 +2368,7 @@ impl Workspace {
                 Self::button_kind(
                     ("wsp-open", n),
                     "",
-                    if t { "New workspace" } else { "Open" },
+                    if t { "新建工作区" } else { "打开" },
                     ButtonKind::Secondary,
                 )
                 .h(px(24.0))
@@ -2384,30 +2384,23 @@ impl Workspace {
                 if !t {
                     actions = actions
                         .child(
-                            Self::button_kind(("wsp-dup", n), "", "Duplicate", ButtonKind::Ghost)
+                            Self::button_kind(("wsp-dup", n), "", "复制会话", ButtonKind::Ghost)
                                 .h(px(24.0))
                                 .on_click(cx.listener(move |ws, _, _, cx| {
                                     ws.duplicate_workspace(&id2, cx)
                                 })),
                         )
                         .child(
-                            Self::button_kind(
-                                ("wsp-tpl", n),
-                                "",
-                                "Save as template",
-                                ButtonKind::Ghost,
-                            )
-                            .h(px(24.0))
-                            .on_click(
-                                cx.listener(move |ws, _, _, cx| {
+                            Self::button_kind(("wsp-tpl", n), "", "另存为模板", ButtonKind::Ghost)
+                                .h(px(24.0))
+                                .on_click(cx.listener(move |ws, _, _, cx| {
                                     ws.template_from_workspace(&id3, cx)
-                                }),
-                            ),
+                                })),
                         );
                 }
                 actions = actions
                     .child(
-                        Self::button_kind(("wsp-rename", n), "", "Rename", ButtonKind::Ghost)
+                        Self::button_kind(("wsp-rename", n), "", "重命名", ButtonKind::Ghost)
                             .h(px(24.0))
                             .on_click(cx.listener(move |ws, _, window, cx| {
                                 ws.open_name_sheet(
@@ -2421,7 +2414,7 @@ impl Workspace {
                             })),
                     )
                     .child(
-                        Self::button_kind(("wsp-delete", n), "", "Delete…", ButtonKind::Ghost)
+                        Self::button_kind(("wsp-delete", n), "", "删除…", ButtonKind::Ghost)
                             .h(px(24.0))
                             .on_click(cx.listener(move |ws, _, window, cx| {
                                 ws.ask_delete_workspace(&id5, window, cx)
@@ -2511,14 +2504,14 @@ impl Workspace {
                                     .text_size(px(18.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .text_color(c(color::TEXT))
-                                    .child("Workspaces"),
+                                    .child("工作区"),
                             )
                             .when(read_only.is_none(), |d| {
                                 d.child(
                                     Self::button_kind(
                                         "wsp-save-current",
                                         "download",
-                                        "Save open tabs…",
+                                        "保存打开的标签页…",
                                         ButtonKind::Primary,
                                     )
                                     .on_click(cx.listener(|ws, _, window, cx| {
@@ -2547,7 +2540,7 @@ impl Workspace {
                             div()
                                 .pt_4()
                                 .text_color(c(color::TEXT_SECONDARY))
-                                .child("No saved workspaces yet. Open the tabs you work with, then Save open tabs."),
+                                .child("尚无已存工作区。打开常用标签页，然后选择“保存打开的标签页”。"),
                         )
                     })
                     .child(list),

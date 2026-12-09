@@ -487,8 +487,8 @@ pub fn control_dir() -> Option<std::path::PathBuf> {
             .filter(|_| !layout.is_portable())
             .map(|c| c.join("cm"));
         let dir = pick_control_dir(cache.into_iter().chain([
-            std::env::temp_dir().join(format!("myxterm-cm-{uid}")),
-            std::path::PathBuf::from(format!("/tmp/myxterm-cm-{uid}")),
+            std::env::temp_dir().join(format!("myxterm-zh-cm-{uid}")),
+            std::path::PathBuf::from(format!("/tmp/myxterm-zh-cm-{uid}")),
         ]))?;
         private_dir(&dir, uid).then_some(dir)
     })
@@ -537,16 +537,19 @@ fn private_dir(dir: &std::path::Path, uid: u32) -> bool {
     std::fs::symlink_metadata(dir).is_ok_and(|m| ours(&m) && m.mode() & 0o077 == 0)
 }
 
-/// The first directory whose control sockets fit the 104-byte `sun_path` limit: 41 = "/" + the 40-character `%C`
-/// hash (a proxied session's `p<39 hex>` name is as long), and the bound leaves room for the random suffix ssh adds to
-/// the socket while it creates it.
+/// The first directory whose control sockets, including OpenSSH's temporary suffix, fit the 104-byte `sun_path`.
+/// Both `%C` and our proxy/X11 route names are 40 bytes. OpenSSH first binds `<path>.<16 random characters>`;
+/// counting only the final socket name would accept a directory that still makes the SSH process exit.
 #[cfg(unix)]
 fn pick_control_dir(
     candidates: impl IntoIterator<Item = std::path::PathBuf>,
 ) -> Option<std::path::PathBuf> {
-    candidates
-        .into_iter()
-        .find(|d| d.as_os_str().len() + 41 < 100)
+    const SOCKET_PATH_CAPACITY: usize = 104;
+    const CONTROL_NAME_BYTES: usize = 40;
+    const TEMP_SUFFIX_BYTES: usize = 1 + 16;
+    candidates.into_iter().find(|d| {
+        d.as_os_str().len() + 1 + CONTROL_NAME_BYTES + TEMP_SUFFIX_BYTES < SOCKET_PATH_CAPACITY
+    })
 }
 
 #[cfg(not(unix))]
@@ -714,7 +717,7 @@ pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
         return Err(format!("invalid user name `{u}`"));
     }
     if e.port == Some(0) {
-        return Err("port must be 1–65535".into());
+        return Err("端口必须为 1–65535".into());
     }
     if let Some(j) = e.jump.as_deref() {
         for hop in j.split(',') {
@@ -722,15 +725,15 @@ pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
         }
     }
     if let Some(i) = e.identity_file.as_deref() {
-        clean_text("key file", i, 1024)?;
+        clean_text("密钥文件", i, 1024)?;
     }
     if let Some(cmd) = e.ssh.remote_command.as_deref() {
-        clean_text("remote command", cmd, 1024)?;
+        clean_text("远程命令", cmd, 1024)?;
     }
     e.ssh.validate_proxy()?;
     for (what, v) in [
         ("keepalive", e.ssh.keepalive_secs),
-        ("connect timeout", e.ssh.connect_timeout_secs),
+        ("连接超时", e.ssh.connect_timeout_secs),
     ] {
         if let Some(v) = v
             && !(1..=3600).contains(&v)
@@ -752,7 +755,7 @@ pub fn from_entry(e: &Entry) -> Result<SshTarget, String> {
     if !t.is_builtin() {
         if t.has_proxy() && t.jump.is_some() {
             return Err(
-                "system ssh can't combine a proxy with jump hosts (it would drop the proxy): turn on the built-in SSH engine in Advanced SSH, or remove the jump hosts".into(),
+                "系统 ssh 无法同时使用代理和跳板机（代理会被忽略）：请在“高级 SSH”中启用内置引擎，或移除跳板机".into(),
             );
         }
         if t.options
@@ -1142,6 +1145,72 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn control_dir_reserves_openssh_temporary_suffix() {
+        use std::path::PathBuf;
+        // A 50-byte directory passes the old final-name check, but ssh's temporary socket is 108 bytes.
+        let long = PathBuf::from(format!("/{}", "x".repeat(49)));
+        let fallback = PathBuf::from("/tmp/myxterm-cm-1000");
+        assert_eq!(
+            pick_control_dir([long.clone(), fallback.clone()]),
+            Some(fallback),
+            "reserve the dot and 16 random characters OpenSSH appends before binding"
+        );
+        assert_eq!(
+            pick_control_dir([long]),
+            None,
+            "no safe candidate: sharing off"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn control_dir_checks_temporary_socket_byte_boundaries() {
+        use std::path::PathBuf;
+        // 45 directory bytes + slash + 40-byte name + dot + 16 random bytes = 103; NUL needs byte 104.
+        let fits = PathBuf::from(format!("/{}", "x".repeat(44)));
+        let full = PathBuf::from(format!("/{}", "x".repeat(45)));
+        assert_eq!(pick_control_dir([fits.clone()]), Some(fits));
+        assert_eq!(pick_control_dir([full]), None);
+
+        let utf8_fits = PathBuf::from(format!("/{}", "界".repeat(14)));
+        let utf8_full = PathBuf::from(format!("/{}", "界".repeat(15)));
+        assert_eq!(pick_control_dir([utf8_fits.clone()]), Some(utf8_fits));
+        assert_eq!(
+            pick_control_dir([utf8_full]),
+            None,
+            "count bytes, not characters"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn control_socket_temporary_name_binds_in_selected_directory() {
+        use std::os::unix::{fs::DirBuilderExt, net::UnixListener};
+        use std::path::PathBuf;
+        let root = PathBuf::from(format!("/tmp/myxterm-cm-test-{}", std::process::id()));
+        std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(&root)
+            .unwrap();
+        struct Clean(PathBuf);
+        impl Drop for Clean {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let root = Clean(root);
+        let long = root.0.join("x".repeat(49 - root.0.as_os_str().len()));
+        std::fs::create_dir(&long).unwrap();
+        let dir = pick_control_dir([long, root.0.clone()]).unwrap();
+        // Same lengths as OpenSSH's <40-byte hash>.<16 random characters>, with synthetic contents only.
+        let path = dir.join(format!("{}.0123456789ABCDEF", "0".repeat(40)));
+        let listener =
+            UnixListener::bind(&path).expect("the selected temporary socket path must fit");
+        drop(listener);
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn control_dir_falls_back_until_the_socket_path_fits() {
         use std::path::PathBuf;
         let long_home = PathBuf::from(format!(
@@ -1487,7 +1556,7 @@ mod tests {
         }
         e.jump = Some("ops@bastion.example".into());
         let err = from_entry(&e).unwrap_err();
-        assert!(err.contains("jump hosts"), "{err}");
+        assert!(err.contains("跳板机"), "{err}");
         e.ssh.proxy = None;
         e.ssh.proxy_command = vec!["nc".into(), "%h".into(), "%p".into()];
         assert!(from_entry(&e).is_err());
