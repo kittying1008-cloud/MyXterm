@@ -1,5 +1,7 @@
 # Where MyXterm keeps your files
 
+> **中文分支**：macOS 普通模式使用 `MyXterm-zh-CN` 配置与缓存目录；Windows / Linux、系统凭据存储和便携模式仍沿用上游行为。下方提到的官方安装包、Scoop、商店和签名流程属于上游参考，不代表本仓库已发布这些安装方式。
+
 MyXterm never writes a password to a file. Everything else lives in one folder per user, or, in portable mode, in a
 `data` folder next to the program (on macOS: a `MyXterm Data` folder next to `MyXterm.app`). The About page and Settings › Security show which applies and the exact path;
 `myxterm --paths` prints it.
@@ -8,9 +10,9 @@ MyXterm never writes a password to a file. Everything else lives in one folder p
 
 | What | macOS | Windows | Linux |
 |---|---|---|---|
-| Settings, saved sessions, tunnels, credential list, workspaces (`settings.toml`, `sessions.toml`, `tunnels.toml`, `credentials.toml`, `workspaces.toml`, and `last-session.toml` only while "Restore last session on start" is on) | `~/Library/Application Support/MyXterm` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
-| Session logs (default folder) | `…/MyXterm/logs` | `%APPDATA%\MyXterm\logs` | `~/.config/myxterm/logs` |
-| Temporary files (RDP launch files; files copied in an RDP tab, in `rdp-clipboard`) | `~/Library/Caches/MyXterm` | `%LOCALAPPDATA%\MyXterm` | `$XDG_CACHE_HOME/myxterm` (`~/.cache/myxterm`) |
+| Settings, saved sessions, tunnels, credential list, workspaces (`settings.toml`, `sessions.toml`, `tunnels.toml`, `credentials.toml`, `workspaces.toml`, and `last-session.toml` only while "Restore last session on start" is on) | `~/Library/Application Support/MyXterm-zh-CN` | `%APPDATA%\MyXterm` | `$XDG_CONFIG_HOME/myxterm` (`~/.config/myxterm`) |
+| Session logs (default folder) | `…/MyXterm-zh-CN/logs` | `%APPDATA%\MyXterm\logs` | `~/.config/myxterm/logs` |
+| Temporary files (RDP launch files; files copied in an RDP tab, in `rdp-clipboard`) | `~/Library/Caches/MyXterm-zh-CN` | `%LOCALAPPDATA%\MyXterm` | `$XDG_CACHE_HOME/myxterm` (`~/.cache/myxterm`) |
 | Known SSH hosts | `~/.ssh/known_hosts` | `%USERPROFILE%\.ssh\known_hosts` | `~/.ssh/known_hosts` |
 | Saved passwords | macOS Keychain | Windows Credential Manager | Secret Service (GNOME Keyring, KWallet, KeePassXC) |
 
@@ -120,7 +122,7 @@ MyXterm Portable/            any folder of your own, on the Mac or on a stick
 
 Everything in the Windows and Linux section above applies (saved passwords stay in this Mac's Keychain; a portable
 copy trusts only its own `MyXterm Data/ssh/known_hosts`; a folder that can't be written gives **PORTABLE · READ-ONLY**;
-delete `MyXterm.portable` to go back to `~/Library/Application Support/MyXterm`). What is different on a Mac:
+delete `MyXterm.portable` to go back to `~/Library/Application Support/MyXterm-zh-CN`). What is different on a Mac:
 
 - **A `MyXterm.portable` file inside the app is ignored** (`MyXterm.app/Contents/MacOS/`, where versions up to
   0.1.0-rc.5 looked for it). MyXterm says so in a banner and uses the normal per-user folders. Delete that file: it
